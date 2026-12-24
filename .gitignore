@@ -1,0 +1,22 @@
+# Rust build artifacts
+/target/
+/winrazer/target/
+/winrazer-gui/target/
+**/*.timestamp
+
+# Local toolchains, packers and diagnostics (not project source)
+/tools/
+
+# Built single-file executable and preview captures (publish via GitHub Releases)
+/winrazer-gui/dist-single/*.exe
+/winrazer-gui/dist-single/*.bmp
+/winrazer-gui/dist-single/.chrome-test/
+
+# Trunk build lock
+/winrazer-gui/ui/dist/.trunk-lock
+
+# Local runtime state
+*.log
+.DS_Store
+Thumbs.db
+.workbuddy/

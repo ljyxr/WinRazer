@@ -1,0 +1,15 @@
+* text=auto
+*.rs text
+*.toml text
+*.md text
+*.html text
+*.css text
+*.js text
+*.svg text
+*.bat text eol=crlf
+*.png binary
+*.ico binary
+*.dll binary
+*.wasm binary
+*.exe binary
+*.bmp binary

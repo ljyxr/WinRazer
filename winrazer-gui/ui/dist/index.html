@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WinRazer Control</title>
+    <link rel="icon" type="image/png" href="/synapse-icon.png" />
+    <link rel="stylesheet" href="/style-777b2e27dd81d8d7.css" integrity="sha384-cGIUUfnHv1Ae0rt4wcRExRJOyJqcZLbuRq5N+O38ZbsSqTYeydb+jqtqwlLYrYMl"/>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+  <link rel="modulepreload" href="/winrazer-ui-99c7788a52aa4b7e.js" crossorigin="anonymous" integrity="sha384-02uy5nmpGmmXq4wzAWlLXmqfcjhpjvKDcV+ZJ4BR9CerUMTfNqHldd5U/wE1P7jt"><link rel="preload" href="/winrazer-ui-909ac7c6ffa64dad_bg.wasm" crossorigin="anonymous" integrity="sha384-k4i5AYKmg69Fkaxz8RdZ8ZNv+VOim5hsJ7mzOHX74KPlLGaXdrkFSuciUn/lnfmG" as="fetch" type="application/wasm"></head>
+  <body>
+<script type="module">
+import init, * as bindings from '/winrazer-ui-99c7788a52aa4b7e.js';
+
+const wasm = await init({ module_or_path: '/winrazer-ui-909ac7c6ffa64dad_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script></body>
+</html>

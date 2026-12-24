@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>雷云 4「标准 / Hypershift」机制分析与 WinRazer 改造决策报告</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1d2129; --muted: #5c6573;
+    --line: #e4e7ec; --green: #2fa832; --green-bg: #eaf8ea; --orange: #e27a12;
+    --orange-bg: #fff4e6; --red: #c8323c; --blue: #2563eb; --code: #f2f4f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.7 "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+  header { border-bottom: 3px solid var(--green); padding-bottom: 18px; margin-bottom: 28px; }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: .2px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 19px; margin: 34px 0 12px; padding-left: 10px; border-left: 4px solid var(--green); }
+  h3 { font-size: 15px; margin: 20px 0 8px; }
+  p { margin: 8px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 22px; margin: 14px 0; }
+  .lead { background: #eef7ee; border: 1px solid #c7e6c7; border-left: 5px solid var(--green); }
+  .warn { background: #fff8ee; border: 1px solid #f5dcb8; border-left: 5px solid var(--orange); }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .tag.g { background: var(--green-bg); color: var(--green); }
+  .tag.o { background: var(--orange-bg); color: var(--orange); }
+  .tag.r { background: #fdecee; color: var(--red); }
+  .tag.b { background: #eaf1ff; color: var(--blue); }
+  table { width: 100%; border-collapse: collapse; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 14px 0; font-size: 14px; }
+  th, td { padding: 10px 13px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f0f2f5; font-weight: 600; color: #36404e; }
+  tr:last-child td { border-bottom: none; }
+  code, pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: #1f2329; color: #e6edf3; padding: 12px 15px; border-radius: 8px;
+    overflow-x: auto; line-height: 1.55; }
+  ul, ol { margin: 8px 0 8px 22px; padding: 0; }
+  li { margin: 5px 0; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 14px 0; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .box.g { border-top: 4px solid var(--green); }
+  .box.o { border-top: 4px solid var(--orange); }
+  .opt { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 20px; margin: 12px 0; }
+  .opt h3 { margin-top: 0; display: flex; align-items: center; gap: 8px; }
+  .small { color: var(--muted); font-size: 12.5px; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>雷云 4「标准 / Hypershift」机制分析与 WinRazer 改造决策报告</h1>
+  <div class="meta">分析日期：2026-12-23 · 证据来源：雷云官方支持文档 #1789、本机雷云 4 插件 <code>main.a2fba6dc.js</code> / <code>main.afb0459f.css</code>、WinRazer 当前代码</div>
+</header>
+
+<div class="card lead">
+  <strong>结论先行：</strong>「标准」和「Hypershift」<b>不是两个独立开关，也不是“开启/关闭某个功能”</b>，而是同一张按键映射表里的<b>两层功能（Layer）</b>。
+  标准层是平时直接生效的按键功能；Hypershift 层是<b>第二套快捷键</b>，平时不生效，必须先在标准层把某个按键指定为 <code>RAZER HYPERSHIFT</code> 修饰键，
+  然后<b>按住该修饰键 + 点击其他按键</b>才会临时触发。胶囊开关只决定「当前编辑哪一层」，不决定「Hypershift 是否启用」。
+</div>
+
+<h2>1. 官方机制：两层到底是什么关系</h2>
+
+<div class="grid">
+  <div class="box g">
+    <h3><span class="tag g">Standard · 标准</span> 默认层</h3>
+    <ul>
+      <li>设备常态下生效的按键分配（左键、右键、滚轮、侧键、灵敏度循环等）。</li>
+      <li>每个按键在官方 <code>buttonList</code> 里有 <code>defaultValue</code> 与 <code>isEnabled</code>；例如 Viper V3 Pro（产品 192）的 <code>LeftClick.isEnabled = false</code>，左键在雷云里不可重新映射。</li>
+      <li>只有在这一层才能把某个按键的功能设为 <code>RAZER HYPERSHIFT</code>（官方称 <em>Hypershift modifier key / 辅助按键</em>）。</li>
+      <li>被指定为 Hypershift 的按键，标签会变成 <b>Razer Hypershift</b>，其原有「次要功能」被禁用。</li>
+    </ul>
+  </div>
+  <div class="box o">
+    <h3><span class="tag o">Hypershift</span> 临时层</h3>
+    <ul>
+      <li>同一批物理按键的<b>第二套功能</b>；不替代标准层，而是叠加上去，官方描述为“让可自定义按键数量翻倍”。</li>
+      <li>运行时触发条件：<b>按住 Razer Hypershift 键 → 再按目标按键</b>（类似键盘 Shift 的组合键）。松开即回到标准层。</li>
+      <li>并非所有按键都能在 Hypershift 层编辑：官方有 <code>disableHypershiftMapping</code> 与「该按键无法重新映射」（<code>CANNOT_REMAPPED_IN_HYPERSHIFT_MODE</code>）限制；滚轮上/下的功能列表也不含 Hypershift。</li>
+      <li>切换胶囊时，画布标签与连线配色从绿色 <code>#44d62c</code> 变橙色 <code>#fd8611</code>。</li>
+    </ul>
+  </div>
+</div>
+
+<h3>官方数据结构（来自插件 JS）</h3>
+<p>雷云并不是维护两个互不相干的对象，而是用一条 <code>mappingList</code> + 每条目上的 <code>isHyperShift</code> 布尔值区分两层，胶囊只是视图过滤器：</p>
+<pre>// main.a2fba6dc.js 核心逻辑摘录（已简化）
+mapping = { inputID, isHyperShift: false|true, mapping: [标准映射, Hypershift默认映射] }
+filteredMappings = mappingList.filter(e =&gt; !!e.isHyperShift === !!props.isHyperShiftOn)
+
+// 指定修饰键：在标准层给某按键选择 RAZER_HYPERSHIFT
+DKM_HYPERSHIFT: { DEFAULT: "RAZER_HYPERSHIFT" }   // 部分设备为 "HYPERSHIFT_CLUTCH"
+// 某些按键在 Hypershift 层不可重映射
+if (a.disableHypershiftMapping &amp;&amp; props.isHyperShiftOn &amp;&amp; keyProperty !== "multi") return;</pre>
+
+<h3>官方文案（原文对照，中文来自雷云 4 简体中文资源）</h3>
+<table>
+  <tr><th>资源键</th><th>英文</th><th>简体中文</th></tr>
+  <tr><td><code>HYPERSHIFT_TOOLTIP</code></td><td>Configure Razer Hypershift shortcuts here. Enjoy an extra set of buttons using the Razer Hypershift key.</td><td>在此处配置 Razer Hypershift 快捷键。利用 Razer Hypershift 键尽享额外按键集带来的酷炫功能。</td></tr>
+  <tr><td><code>RAZER_HYPERSHIFT_MSG1</code></td><td>Assign this button as a Hypershift modifier key.</td><td>将此按键分配为 Hypershift 辅助按键。</td></tr>
+  <tr><td><code>RAZER_HYPERSHIFT_MSG2</code></td><td>Note: To use any of the keys under Hypershift mode, press and hold the Razer Hypershift key before pressing the preferred key.</td><td>注意：若要在 Hypershift 模式下使用任何按键，请先按住 Razer Hypershift 键，然后再按要使用的按键。</td></tr>
+  <tr><td><code>SAVE_HYPERSHIFT_WARNING</code></td><td>Remapping this key to Razer Hypershift will disable its secondary function.</td><td>将此键重新映射到 Razer Hypershift 将禁用其辅助功能。</td></tr>
+  <tr><td><code>CANNOT_REMAPPED_IN_HYPERSHIFT_MODE</code></td><td>This key cannot be remapped</td><td>该按键无法重新映射</td></tr>
+</table>
+
+<h2>2. 官方 UI 与功能目录</h2>
+<ul>
+  <li><b>胶囊开关</b> <code>.hyper-wrapper</code>：位于画布下方，<code>Standard</code> 选中为绿底 <code>#44d62c</code>；<code>Hypershift</code> 选中为橙底 <code>#fd8611</code>（<code>.hyper-on</code>）；hover 边框变绿。</li>
+  <li><b>功能抽屉</b> <code>.config-btns-list</code>：点击按键标签或热点后弹出，标题是功能分类名，下面是该分类的具体功能项；官方共 15 个分类/选项：
+    <code>DEFAULT</code>、<code>AI_LAUNCHER</code>、<code>KEYBOARD_FUNCTION</code>、<code>MOUSE_FUNCTION</code>、<code>SENSITIVITY</code>、<code>MACRO</code>、<code>INTERDEVICE</code>、<code>SWITCH_PROFILE</code>、<code>SWITCH_LIGHTING</code>、<code>RAZER_HYPERSHIFT</code>、<code>LAUNCH_PROGRAM</code>、<code>MULTIMEDIA</code>、<code>WINDOWS_SHORTCUT</code>、<code>TEXT_FUNCTION</code>、<code>DISABLE</code>。
+    不同按键的 <code>functionList</code> 不同（如滚轮上/下只允许 6 项，禁用 Hypershift 与灵敏度项）。</li>
+  <li><b>视觉反馈</b>：已重映射的标签变绿/橙；选中标签为暗底；关联连线与标签同色；<code>disabled</code> 为 <code>#cccccc4d</code> 灰显；背景是 <code>#5d5d5d</code> 圆点矩阵 + 暗角。</li>
+  <li><b>修饰键展示</b>：把某按键设为 Hypershift 后，它在画布上的标签直接显示「Razer Hypershift」，并在保存时给出「将禁用次要功能」的确认提示。</li>
+</ul>
+
+<h2>3. WinRazer 当前实现对照（当前已回退至 20:21 版）</h2>
+<table>
+  <tr><th style="width:20%">维度</th><th style="width:40%">雷云 4 官方</th><th style="width:40%">WinRazer 现状</th></tr>
+  <tr><td>双层语义</td><td>标准层 + Hypershift 层；<code>isHyperShift</code> 标记同一映射表条目</td><td><code>ButtonConfig { standard, hypershift, led_indicator }</code> 两套独立向量；<code>layer=0/1</code> 切换编辑对象 ✅ 语义接近</td></tr>
+  <tr><td>胶囊开关</td><td>Standard 绿 / Hypershift 橙，画布下居中</td><td><code>.key-mode-switch</code> 两个按钮，文案「标准 / Hypershift」，画布上方；绿/橙配色尚未复刻 ⚠️</td></tr>
+  <tr><td>触发机制</td><td>必须指定一个按键为 <code>RAZER HYPERSHIFT</code> 修饰键，按住+点击触发</td><td><b>完全没有修饰键概念</b>：没有 <code>RAZER_HYPERSHIFT</code> 选项，也没有按住触发/运行时逻辑 ❌</td></tr>
+  <tr><td>功能目录</td><td>15 个分类（含宏、配置文件、启动程序、文本、设备交互、Razer Hypershift、禁用）</td><td><code>ACTION_CATALOG</code> 18 个扁平项，主要是灵敏度/快捷键/多媒体/鼠标点击；缺宏、切换配置文件、启动程序、文本、设备交互、<b>Razer Hypershift</b> ⚠️</td></tr>
+  <tr><td>按键可用性</td><td><code>isEnabled</code>、<code>disableHypershiftMapping</code>、各键 <code>functionList</code> 差异化限制</td><td>布局有 <code>enabled</code> 布尔值，但所有按键共用同一份 <code>ACTION_CATALOG</code>，无 Hypershift 层禁用规则 ⚠️</td></tr>
+  <tr><td>保存/持久化</td><td>映射到设备/雷云配置；修饰键分配有警告确认</td><td><code>PUT /api/buttons</code> 仅写 <code>config.json</code> + 设备缓存；<b>不写鼠标固件</b>，无警告弹窗 ⚠️</td></tr>
+  <tr><td>设备适配</td><td>按产品 ID 拉取对应 <code>buttonList</code> 与热点</td><td>后端 <code>button_layout.rs</code> 已解析官方坐标与 <code>prd-3x</code> 图，支持 192（8 键）/218（10 键）✅</td></tr>
+</table>
+
+<div class="card warn">
+  <b>关键硬件边界：</b><code>winrazer/src/protocol/commands.rs</code> 中未发现按键重映射 feature report，<code>server/src/main.rs::put_buttons</code> 注释也已明确：
+  “the hardware key-remap protocol is not exposed by this device, so bindings are stored for profile/driver use rather than written to the mouse firmware”。
+  因此<b>即使把 UI 做到和雷云 4 一模一样，配置目前也不会改变物理鼠标在雷云/固件里的按键行为</b>；雷云 4 仍然会按它自己的云端/设备配置工作。
+</div>
+
+<h2>4. 可选改造方案（供决策）</h2>
+
+<div class="opt">
+  <h3><span class="tag b">方案 A</span> 最小纠正：只改命名、配色与提示文案</h3>
+  <p>保留当前 20:21 版结构，把「标准 / Hypershift」按钮改成官方绿/橙胶囊样式与位置，画布下加一句官方说明（配置第二套快捷键，按住 Hypershift 修饰键时触发），并更正当前误写的说明（现文案写的是“按住侧键并点击其他按键时触发”，容易被误解为侧键就是修饰键）。</p>
+  <p class="small"><b>改动：</b>仅 <code>ui/src/main.rs</code>、<code>ui/style.css</code> 少量调整（约 30~60 行）。<b>收益：</b>语义不误导、视觉贴近官方。<b>风险：</b>低；仍不具真实触发能力。</p>
+</div>
+
+<div class="opt">
+  <h3><span class="tag g">方案 B（推荐）</span> 配置语义完整对齐雷云 4（仍只存配置）</h3>
+  <ul>
+    <li>在 <code>ACTION_CATALOG</code> 增加 <code>RAZER_HYPERSHIFT</code>（及官方分类分组：默认/键盘/鼠标/灵敏度/宏/配置文件/灯光/启动程序/多媒体/Windows 快捷键/文本/禁用）；选中它时弹官方警告「将此键重新映射到 Razer Hypershift 将禁用其辅助功能」，确认后该按键标签显示为「Razer Hypershift」。</li>
+    <li>后端 <code>ButtonConfig</code> 增 <code>hypershift_modifier: Option&lt;String&gt;</code>（单个修饰键），按设备布局的 <code>functionList</code> 限制每键可选功能；在 Hypershift 层对不支持的按键给出「该按键无法重新映射」。</li>
+    <li>恢复官方胶囊配色 + 弹出功能列表 + 0.57 缩放的 <code>prd-3x</code> 产品图与官方连线（即 20:28 版），但<b>砍掉 400px 抽屉那一轮</b>，保持 400px 简洁。</li>
+    <li>明确 UI 标注「配置保存在本地，固件未开放按键写入」。</li>
+  </ul>
+  <p class="small"><b>改动：</b>api-types + config + server + UI 四处（约 200~350 行）。<b>收益：</b>概念、选项、限制、视觉与官方一致，用户不会把「切层」误认为「开关功能」。<b>风险：</b>中低；依然不能改变真机物理按键行为。</p>
+</div>
+
+<div class="opt">
+  <h3><span class="tag o">方案 C</span> 真·运行时 Hypershift（需要逆向 HID 或软件拦截）</h3>
+  <ul>
+    <li><b>C1 固件/驱动路线：</b>继续逆向雷云 4 与鼠标之间的按键重映射 report（多半为 90B feature report + 变长 payload，并可能依赖 Synapse 云端下发的 profile blob），写入设备板载/板外存储。成功后 WinRazer 才能真正接管按键。</li>
+    <li><b>C2 Windows 软件钩子路线：</b>用底层鼠标过滤驱动或 Raw Input + SendInput 拦截，在按住指定修饰键时把二级功能注入系统。可绕开固件，但<b>需要内核级/全局钩子</b>，有系统稳定性、杀软误报、与雷云/游戏反作弊冲突、延迟抖动等显著风险，且与「低开销高性能」目标冲突。</li>
+  </ul>
+  <p class="small"><b>改动：</b>核心 HID 协议逆向或新增原生 Windows 组件（数百至数千行 + 长期维护）。<b>收益：</b>真机可用。<b>风险：</b>高；C1 不确定设备是否开放，C2 不建议在游戏机上常驻。</p>
+</div>
+
+<div class="opt">
+  <h3><span class="tag r">方案 D</span> 维持当前 20:21 版不变</h3>
+  <p>当前版本已经是「标准/Hypershift 两层独立编辑 + 下拉功能分配 + LED 指示灯」的完整配置界面，若仅作为配置管理/展示，不再投入。</p>
+</div>
+
+<h3>建议</h3>
+<p>若目标是<b>把自定义按键页做得像雷云 4 且概念正确</b>，选 <b>方案 B</b>：它把最容易误导人的「切层 ≠ 启用 Hypershift」修正过来，并补齐修饰键、禁用规则与官方配色，代价可控。
+若目标是<b>真机按键真的能被 WinRazer 改掉</b>，只有 <b>C1</b> 是正路，需要先做一次可行性验证（抓 HID report / 分析雷云 profile 下发），建议单独开一个小规模预研，不要直接上 C2。</p>
+
+<h2>5. 证据与复核路径</h2>
+<ul>
+  <li>雷云官方支持文档 Answer ID 1789：<code>https://mysupport.razer.com/app/answers/detail/a_id/1789</code>（Synapse 4 步骤：Standard 下分配命令 → 切 Hypershift 分配第二套 → 切回 Standard → 选某按键设为 RAZER HYPERSHIFT → 按住该键 + 点目标键）。</li>
+  <li>官方插件资源（本机可复现）：<code>https://apps.razer.com/synapse/products/192/ui/static/js/main.a2fba6dc.js</code>、<code>static/css/main.afb0459f.css</code>；其中 <code>buttonList</code>（偏移 ~84366）、<code>.hyper-wrapper</code>（CSS 偏移 ~102971）、<code>disableHypershiftMapping</code>（JS 偏移 ~162819 / ~5068317）可直接复核。</li>
+  <li>本项目：<code>winrazer/src/config.rs:162</code>（ButtonConfig）、<code>winrazer-gui/server/src/main.rs:392</code>（GET/PUT /api/buttons）、<code>winrazer-gui/ui/src/main.rs:2216</code>（BTN_CATALOG / ACTION_CATALOG / CustomPanel）。</li>
+</ul>
+
+<footer>WinRazer 项目分析 · 基于 2026-12-23 21:30 当前代码与雷云 4 官方线上资源</footer>
+</div>
+</body>
+</html>
