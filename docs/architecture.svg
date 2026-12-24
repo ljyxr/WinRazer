@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1240" width="1600" height="1240" role="img" aria-labelledby="t d">
+  <title id="t">WinRazer 运行原理图</title>
+  <desc id="d">Windows 11 单 EXE 桌面应用完整运行链路：构建期嵌入、原生窗口与 WebView2、Axum 本地 REST、90 字节 HID 协议、智能轮询状态机、配置存储与官方图片同步。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d11"/>
+      <stop offset="1" stop-color="#131820"/>
+    </linearGradient>
+    <linearGradient id="hdr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#142116"/>
+      <stop offset="1" stop-color="#0e1116"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2028"/>
+      <stop offset="1" stop-color="#141820"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#44d62c"/>
+      <stop offset="1" stop-color="#2e8f20"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#44d62c"/>
+    </marker>
+    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3a9fe0"/>
+    </marker>
+    <marker id="arra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f5a623"/>
+    </marker>
+    <style>
+      text { font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; }
+      .t1 { fill:#ecf0f1; font-size:28px; font-weight:700; }
+      .sub { fill:#8b929e; font-size:14px; }
+      .sec { fill:#44d62c; font-size:15px; font-weight:700; letter-spacing:1px; }
+      .box { fill:url(#card); stroke:#2a2e37; stroke-width:1.2; }
+      .boxg { fill:url(#card); stroke:#44d62c; stroke-width:1.5; }
+      .boxb { fill:url(#card); stroke:#3a9fe0; stroke-width:1.3; }
+      .boxa { fill:url(#card); stroke:#f5a623; stroke-width:1.3; }
+      .h { fill:#ecf0f1; font-size:15px; font-weight:700; }
+      .b { fill:#b6bec9; font-size:12.5px; }
+      .m { fill:#8b929e; font-size:11.5px; }
+      .code { fill:#7ee06a; font-size:11.5px; font-family: Consolas, "Cascadia Mono", monospace; }
+      .codeb { fill:#7ec8f5; font-size:11.5px; font-family: Consolas, "Cascadia Mono", monospace; }
+      .codea { fill:#f7c46c; font-size:11.5px; font-family: Consolas, "Cascadia Mono", monospace; }
+      .lbl { fill:#44d62c; font-size:11px; font-weight:700; }
+      .lblb { fill:#3a9fe0; font-size:11px; font-weight:700; }
+      .lbla { fill:#f5a623; font-size:11px; font-weight:700; }
+      .ln { stroke:#44d62c; stroke-width:1.8; fill:none; }
+      .lnb { stroke:#3a9fe0; stroke-width:1.8; fill:none; }
+      .lna { stroke:#f5a623; stroke-width:1.8; fill:none; }
+      .dash { stroke:#5a6372; stroke-width:1.3; stroke-dasharray:5 4; fill:none; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1240" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1600" height="88" fill="url(#hdr)"/>
+  <rect x="0" y="86" width="1600" height="2" fill="url(#green)"/>
+
+  <!-- 标题 -->
+  <text x="44" y="42" class="t1">WinRazer 运行原理图</text>
+  <text x="44" y="68" class="sub">Windows 11 单 EXE 桌面应用 · 原生 WebView2 · 本地 REST API · 90B HID Feature Report · 游戏感知智能轮询</text>
+  <rect x="1320" y="24" width="236" height="40" rx="8" fill="#17231a" stroke="#2e8f20"/>
+  <text x="1438" y="49" text-anchor="middle" class="lbl">无内核驱动 · 无雷云常驻 · 低开销</text>
+
+  <!-- ===================== 第 1 层：构建与启动 ===================== -->
+  <text x="44" y="120" class="sec">① 构建期嵌入与进程启动</text>
+  <line x1="44" y1="130" x2="1556" y2="130" stroke="#2a2e37"/>
+
+  <g filter="url(#sh)">
+    <rect x="44" y="146" width="332" height="112" rx="10" class="box"/>
+    <text x="62" y="171" class="h">前端构建产物  ui/dist</text>
+    <text x="62" y="196" class="b">trunk + wasm32-unknown-unknown</text>
+    <text x="62" y="216" class="code">index.html / app.wasm / style.css</text>
+    <text x="62" y="236" class="m">Leptos 0.6 CSR · 450px 雷云 4 风格 · 官方 SVG</text>
+  </g>
+  <path d="M376 202 L424 202" class="ln" marker-end="url(#arr)"/>
+
+  <g filter="url(#sh)">
+    <rect x="424" y="146" width="352" height="112" rx="10" class="box"/>
+    <text x="442" y="171" class="h">编译期资源嵌入  server/build.rs</text>
+    <text x="442" y="196" class="b">gzip 预压缩文本 / JS / WASM / SVG</text>
+    <text x="442" y="216" class="code">include_bytes! → embedded_assets.rs</text>
+    <text x="442" y="236" class="m">winres 写入雷云 ICO · 打包 WebView2Loader.dll</text>
+  </g>
+  <path d="M776 202 L824 202" class="ln" marker-end="url(#arr)"/>
+
+  <g filter="url(#sh)">
+    <rect x="824" y="146" width="300" height="112" rx="10" class="boxg"/>
+    <text x="842" y="171" class="h">WinRazer.exe 单文件</text>
+    <text x="842" y="196" class="b">前后端 + 资源 + 图标全部内嵌</text>
+    <text x="842" y="216" class="code">UPX 后 ≈ 1.0 MB</text>
+    <text x="842" y="236" class="m">运行时释放 WebView2Loader.dll 到临时目录</text>
+  </g>
+
+  <g filter="url(#sh)">
+    <rect x="1164" y="146" width="392" height="112" rx="10" class="boxa"/>
+    <text x="1182" y="171" class="h">开机启动  HKCU\...\Run\WinRazer</text>
+    <text x="1182" y="196" class="b">winrazer-bg.vbs（隐藏窗口启动器）</text>
+    <text x="1182" y="216" class="codea">WinRazer.exe --tray --no-browser</text>
+    <text x="1182" y="236" class="m">后台仅托盘 · 0 个 WebView2 进程（约 30 MB）</text>
+  </g>
+  <path d="M1164 202 L1124 202" class="lna" marker-end="url(#arra)"/>
+
+  <!-- 启动模式条 -->
+  <rect x="44" y="274" width="1512" height="44" rx="8" fill="#111820" stroke="#2a2e37"/>
+  <text x="62" y="301" class="lbl">CLI 入口</text>
+  <text x="136" y="301" class="code">无参数 → 原生桌面窗口</text>
+  <text x="420" y="301" class="code">--tray --no-browser → 后台托盘</text>
+  <text x="760" y="301" class="code">--simulate → 内存模拟鼠标</text>
+  <text x="1036" y="301" class="code">selftest / discover / hidprobe / dpi / poll / battery ...</text>
+
+  <!-- ===================== 第 2 层：三大运行时分层 ===================== -->
+  <text x="44" y="352" class="sec">② 运行时分层与数据流</text>
+  <line x1="44" y1="362" x2="1556" y2="362" stroke="#2a2e37"/>
+
+  <!-- 展示层 -->
+  <g filter="url(#sh)">
+    <rect x="44" y="378" width="460" height="452" rx="12" class="boxb"/>
+    <rect x="44" y="378" width="460" height="36" rx="12" fill="#14202b"/>
+    <text x="62" y="402" class="lblb">表现层 · 原生窗口 / WebView2 / 托盘</text>
+
+    <rect x="62" y="428" width="424" height="94" rx="8" fill="#121820" stroke="#2a3646"/>
+    <text x="78" y="451" class="h">desktop.rs · Win32 原生窗口</text>
+    <text x="78" y="474" class="b">480px 固定宽 · DWM 同色标题栏（#0e0f12）</text>
+    <text x="78" y="494" class="b">隐藏最大化按钮 · 关闭按钮 → 隐藏到托盘</text>
+    <text x="78" y="512" class="codeb">WM_APP_SHOW / WM_APP_QUIT · WM_GETMINMAXINFO</text>
+
+    <rect x="62" y="534" width="424" height="100" rx="8" fill="#121820" stroke="#2a3646"/>
+    <text x="78" y="557" class="h">WebView2 Runtime（按需创建 / 释放）</text>
+    <text x="78" y="580" class="b">--single-process · SwiftShader 软件渲染</text>
+    <text x="78" y="600" class="b">主界面 2 个 msedgewebview2.exe · 托盘态 0 个</text>
+    <text x="78" y="620" class="codeb">ICoreWebView2Controller::Close() 释放 Chromium</text>
+
+    <rect x="62" y="646" width="424" height="90" rx="8" fill="#121820" stroke="#2a3646"/>
+    <text x="78" y="669" class="h">Leptos WASM UI（ui/src/main.rs）</text>
+    <text x="78" y="692" class="b">概述 / DPI / 轮询率 / 灯效 / 自定义按键 / 设置</text>
+    <text x="78" y="712" class="codeb">api_call&lt;T&gt;() → fetch 127.0.0.1:8731</text>
+
+    <rect x="62" y="748" width="424" height="64" rx="8" fill="#121820" stroke="#2a3646"/>
+    <text x="78" y="771" class="h">tray.rs · tray-icon + muda + Win32 消息泵</text>
+    <text x="78" y="794" class="b">双击 / 右键「主界面」「退出」· 官方雷云图标</text>
+  </g>
+
+  <!-- 服务层 -->
+  <g filter="url(#sh)">
+    <rect x="540" y="378" width="480" height="452" rx="12" class="box"/>
+    <rect x="540" y="378" width="480" height="36" rx="12" fill="#17231a"/>
+    <text x="558" y="402" class="lbl">服务层 · Axum 本地 REST（仅 127.0.0.1:8731）</text>
+
+    <rect x="558" y="428" width="444" height="76" rx="8" fill="#121820" stroke="#2a2e37"/>
+    <text x="574" y="451" class="h">embedded.rs · 内存静态资源服务</text>
+    <text x="574" y="474" class="b">Accept-Encoding: gzip 直出压缩字节，否则解压返回</text>
+    <text x="574" y="493" class="code">index.html (no-cache) · wasm (SRI) · svg / png</text>
+
+    <rect x="558" y="516" width="444" height="176" rx="8" fill="#121820" stroke="#2a2e37"/>
+    <text x="574" y="539" class="h">REST 路由（winrazer-gui/server/src/main.rs）</text>
+    <text x="574" y="562" class="code">/api/status · /api/refresh · /api/discover</text>
+    <text x="574" y="582" class="code">/api/dpi · /api/dpi/levels · /api/dpi/cycle</text>
+    <text x="574" y="602" class="code">/api/polling · /api/lighting · /api/brightness</text>
+    <text x="574" y="622" class="code">/api/smart-poll/config|games|enabled</text>
+    <text x="574" y="642" class="code">/api/store[/export|import] · /api/buttons</text>
+    <text x="574" y="662" class="code">/api/mouse-image · /api/button-layout|image</text>
+    <text x="574" y="682" class="m">统一响应包装 ApiResult&lt;T&gt; = { ok, data?, error? }</text>
+
+    <rect x="558" y="704" width="444" height="108" rx="8" fill="#121820" stroke="#2a2e37"/>
+    <text x="574" y="727" class="h">AppState · 共享状态与并发控制</text>
+    <text x="574" y="750" class="b">Arc&lt;Mutex&lt;Controller&gt;&gt; + write_lock 防抖同步</text>
+    <text x="574" y="770" class="b">Config · DeviceStore · SmartPollingEngine · MouseImage</text>
+    <text x="574" y="792" class="m">单实例检测与托盘唤醒 · spawn_blocking 执行阻塞 IO</text>
+  </g>
+
+  <!-- 核心层 -->
+  <g filter="url(#sh)">
+    <rect x="1056" y="378" width="500" height="452" rx="12" class="boxg"/>
+    <rect x="1056" y="378" width="500" height="36" rx="12" fill="#17231a"/>
+    <text x="1074" y="402" class="lbl">核心层 · winrazer 库（Razer HID 协议栈）</text>
+
+    <rect x="1074" y="428" width="464" height="82" rx="8" fill="#121820" stroke="#2e4a2c"/>
+    <text x="1090" y="451" class="h">MouseController&lt;T: RazerTransport&gt;</text>
+    <text x="1090" y="474" class="b">DPI 档位 / X-Y 独立 / 轮询率 / 灯效 / 电量 / 亮度</text>
+    <text x="1090" y="495" class="code">send_with_retry() 线性退避 · classic→rate2 自动回退</text>
+
+    <rect x="1074" y="522" width="464" height="96" rx="8" fill="#121820" stroke="#2e4a2c"/>
+    <text x="1090" y="545" class="h">protocol/ · 90B / 91B HID Feature Report</text>
+    <text x="1090" y="568" class="b">status(0) · class(1) · id(2) · arguments[86] · crc(88)</text>
+    <text x="1090" y="588" class="code">CRC = XOR(bytes[2..87]) · VARSTORE = 0x01</text>
+    <text x="1090" y="606" class="code">DPI 0x04/0x06 · 轮询 0x00/0x05|0x40 · 电量 0x07/0x80</text>
+
+    <rect x="1074" y="630" width="224" height="120" rx="8" fill="#121820" stroke="#2e4a2c"/>
+    <text x="1090" y="653" class="h">transport/hidwin.rs</text>
+    <text x="1090" y="675" class="b">SetupAPI 枚举 VID 0x1532</text>
+    <text x="1090" y="695" class="b">CreateFileW · hid.dll</text>
+    <text x="1090" y="715" class="code">HidD_SetFeature</text>
+    <text x="1090" y="735" class="code">HidD_GetFeature</text>
+
+    <rect x="1314" y="630" width="224" height="120" rx="8" fill="#121820" stroke="#2a3646"/>
+    <text x="1330" y="653" class="h">transport/mock.rs</text>
+    <text x="1330" y="675" class="b">内存虚拟鼠标状态</text>
+    <text x="1330" y="695" class="b">selftest / --simulate</text>
+    <text x="1330" y="715" class="code">MockTransport</text>
+    <text x="1330" y="735" class="m">与真机共用控制器逻辑</text>
+
+    <rect x="1074" y="764" width="464" height="48" rx="8" fill="#16241a" stroke="#44d62c"/>
+    <text x="1090" y="794" class="h">Razer USB HID 鼠标  ·  31ms RECEIVER_WAIT / BUSY 重试</text>
+  </g>
+
+  <!-- 层间主数据流箭头 -->
+  <path d="M504 560 L540 560" class="lnb" marker-end="url(#arrb)"/>
+  <path d="M540 600 L504 600" class="lnb" marker-end="url(#arrb)"/>
+  <text x="522" y="548" text-anchor="middle" class="lblb" transform="rotate(-90 522 548)">REST / JSON</text>
+  <path d="M1020 560 L1056 560" class="ln" marker-end="url(#arr)"/>
+  <path d="M1056 600 L1020 600" class="ln" marker-end="url(#arr)"/>
+  <text x="1038" y="548" text-anchor="middle" class="lbl" transform="rotate(-90 1038 548)">Controller</text>
+
+  <!-- ===================== 第 3 层：智能轮询闭环 & 持久化 ===================== -->
+  <text x="44" y="866" class="sec">③ 智能轮询闭环 · 配置持久化 · 官方资源同步</text>
+  <line x1="44" y1="876" x2="1556" y2="876" stroke="#2a2e37"/>
+
+  <!-- 智能轮询 -->
+  <g filter="url(#sh)">
+    <rect x="44" y="892" width="740" height="268" rx="12" class="boxa"/>
+    <rect x="44" y="892" width="740" height="36" rx="12" fill="#2a2115"/>
+    <text x="62" y="916" class="lbla">smart_poll/ · 游戏感知轮询状态机（后台 100~1000ms 周期）</text>
+
+    <rect x="62" y="942" width="164" height="78" rx="8" fill="#141820" stroke="#4a3a22"/>
+    <text x="78" y="965" class="h">进程检测</text>
+    <text x="78" y="988" class="b">Toolhelp32 快照</text>
+    <text x="78" y="1007" class="codea">前台窗口 PID → 名称</text>
+
+    <path d="M226 981 L250 981" class="lna" marker-end="url(#arra)"/>
+
+    <rect x="250" y="942" width="180" height="78" rx="8" fill="#141820" stroke="#4a3a22"/>
+    <text x="266" y="965" class="h">归一化与匹配</text>
+    <text x="266" y="988" class="b">去 .exe · 忽略大小写</text>
+    <text x="266" y="1007" class="codea">精确 / * 通配符规则</text>
+
+    <path d="M430 981 L454 981" class="lna" marker-end="url(#arra)"/>
+
+    <rect x="454" y="942" width="152" height="78" rx="8" fill="#141820" stroke="#4a3a22"/>
+    <text x="470" y="965" class="h">状态机</text>
+    <text x="470" y="988" class="b">Disabled / Idle</text>
+    <text x="470" y="1007" class="b">Gaming · 防抖</text>
+
+    <path d="M606 981 L630 981" class="lna" marker-end="url(#arra)"/>
+
+    <rect x="630" y="942" width="138" height="78" rx="8" fill="#141820" stroke="#f5a623"/>
+    <text x="646" y="965" class="h">下发轮询率</text>
+    <text x="646" y="988" class="codea">Idle = idle_hz</text>
+    <text x="646" y="1007" class="codea">Game = 规则 Hz</text>
+
+    <rect x="62" y="1036" width="706" height="104" rx="8" fill="#141820" stroke="#4a3a22"/>
+    <text x="78" y="1060" class="h">恢复闭环：为什么游戏退出后总能回到原轮询率？</text>
+    <text x="78" y="1083" class="b">config.idle_hz 作为权威空闲目标；游戏命中期间不改写 idle_hz，仅临时下发规则 Hz。</text>
+    <text x="78" y="1104" class="b">命中防抖 enter tick / 退出防抖 leave tick；进程消失且前台窗口变化后重新评估规则并重设 polling。</text>
+    <text x="78" y="1125" class="codea">SmartPollingEngine::tick(mouse_rate) → EngineAction { None | SetRate(u32) }</text>
+  </g>
+
+  <!-- 持久化与资源 -->
+  <g filter="url(#sh)">
+    <rect x="812" y="892" width="744" height="268" rx="12" class="box"/>
+    <rect x="812" y="892" width="744" height="36" rx="12" fill="#17231a"/>
+    <text x="830" y="916" class="lbl">config.rs / device_store.rs / mouse_image.rs · 持久化与外部资源</text>
+
+    <rect x="830" y="942" width="344" height="198" rx="8" fill="#121820" stroke="#2a2e37"/>
+    <text x="846" y="965" class="h">本地配置（按设备隔离）</text>
+    <text x="846" y="989" class="code">%APPDATA%\WinRazer\config.json</text>
+    <text x="846" y="1009" class="m">全局设置 · 智能轮询规则 · DPI 快照</text>
+    <text x="846" y="1037" class="code">%LOCALAPPDATA%\WinRazer\</text>
+    <text x="846" y="1057" class="code">  device-store\synapse_{pid}_{guid}.json</text>
+    <text x="846" y="1077" class="m">FNV 派生 GUID · 雷云风格缓存与硬件同步</text>
+    <text x="846" y="1105" class="code">  mouse-images\*.png / *.meta</text>
+    <text x="846" y="1125" class="m">离线复用缓存 · StoreBundle 导入/导出</text>
+
+    <rect x="1190" y="942" width="350" height="198" rx="8" fill="#121820" stroke="#2a2e37"/>
+    <text x="1206" y="965" class="h">官方图片与按键布局同步</text>
+    <text x="1206" y="989" class="b">1. HID 序列号 → 读雷云本地日志</text>
+    <text x="1206" y="1009" class="code">productId / editionId / layoutId</text>
+    <text x="1206" y="1033" class="b">2. 下载精确限定版仪表盘透明图</text>
+    <text x="1206" y="1053" class="code">apps.razer.com/.../*_dashboard3x.png</text>
+    <text x="1206" y="1077" class="b">3. 回退：manifest → Phoenix 商城目录</text>
+    <text x="1206" y="1101" class="b">4. Alpha 裁剪主体 · 解析官方 buttonList</text>
+    <text x="1206" y="1121" class="m">与 drawLines() 热点对齐不同鼠标型号</text>
+  </g>
+
+  <!-- 跨层辅助连线 -->
+  <path d="M780 830 L780 892" class="ln" marker-end="url(#arr)"/>
+  <text x="792" y="870" class="m">后台 tick 下发轮询率</text>
+  <path d="M1056 830 L1056 892" class="lnb" marker-end="url(#arrb)"/>
+  <text x="1068" y="870" class="m">设备状态 / 序列号</text>
+
+  <!-- 页脚 -->
+  <rect x="44" y="1178" width="1512" height="42" rx="8" fill="#111820" stroke="#2a2e37"/>
+  <text x="62" y="1204" class="m">设计约束：全部通信限于 127.0.0.1；无内核驱动；托盘态 0 个 WebView2 进程；90B Feature Report + CRC 直接兼容 OpenRazer / MacRazer 协议；GPL-2.0-or-later</text>
+</svg>

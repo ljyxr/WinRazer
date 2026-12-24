@@ -4,6 +4,12 @@ Windows 11 上的 Razer 鼠标控制程序，移植自 [MacRazer](https://github
 
 > 非官方项目，与 Razer Inc. 无关联，未获其授权或背书。协议实现继承 MacRazer / OpenRazer，采用 GPL-2.0-or-later。
 
+## 运行原理
+
+![WinRazer 运行原理图](docs/architecture.svg)
+
+高清矢量版见 [`docs/architecture.svg`](docs/architecture.svg)：涵盖单 EXE 构建期嵌入、原生 Win32 窗口与 WebView2 按需释放、Axum 本地 REST、90B HID Feature Report 与 CRC、游戏感知智能轮询闭环，以及按设备隔离的配置与雷云官方图片同步。
+
 ## 功能
 
 - **原生单文件桌面应用**：Leptos (WASM) 前端 + Axum 本地后端 + WebView2 原生窗口全部内嵌进一个 EXE，无地址栏、无控制台、带雷云官方图标，托盘双击/「主界面」唤起，关闭窗口隐藏到托盘，「退出」结束进程。
@@ -32,6 +38,8 @@ winrazer-gui/             单 EXE 桌面应用（Cargo workspace）
 reference/MacRazer        原项目参考
 winrazer-hypershift-report.html   雷云 4 标准层 / Hypershift 差异分析与决策报告
 ```
+
+> 全部自研源码（核心 HID 库、API DTO、桌面窗口/托盘、Axum 服务端、Leptos 前端与样式）均带逐行中文注释，便于对照协议与运行原理图阅读。
 
 ## 构建
 
