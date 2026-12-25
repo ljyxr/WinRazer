@@ -1,0 +1,556 @@
+:root {                                                                                       /* 选择器 :root */
+  --bg: #0e0f12;                                                                              /* 主背景色：#0e0f12 */
+  --panel: #17191e;                                                                           /* 面板背景色：#17191e */
+  --panel-2: #1e2128;                                                                         /* 次级面板背景色：#1e2128 */
+  --border: #2a2e37;                                                                          /* 边框线颜色：#2a2e37 */
+  --text: #ecf0f1;                                                                            /* 主文字颜色：#ecf0f1 */
+  --muted: #8b929e;                                                                           /* 次要文字颜色：#8b929e */
+  --green: #44d62c;                                                                           /* 雷蛇主题绿：#44d62c */
+  --green-dim: #2e8f20;                                                                       /* 暗化主题绿：#2e8f20 */
+  --red: #ff4d4f;                                                                             /* 警示红：#ff4d4f */
+  --amber: #f5a623;                                                                           /* 琥珀提示色：#f5a623 */
+  --blue: #3a9fe0;                                                                            /* 蓝色强调色：#3a9fe0 */
+  --radius: 10px;                                                                             /* 默认圆角尺寸：10px */
+  font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;                          /* 字体族："Segoe UI", "Microsoft YaHei", syste */
+  color-scheme: dark;                                                                         /* color-scheme：dark */
+}                                                                                             /* 当前样式规则结束 */
+
+* { box-sizing: border-box; }                                                                 /* 样式声明：* { box-sizing: border-box; } */
+
+html, body {                                                                                  /* 样式声明：html, body { */
+  overflow-x: hidden;                                                                         /* 水平溢出处理：隐藏 */
+  /* Thin, arrowless vertical scrollbar blended into the main background. */                   Thin arrowless vertical scrollbar blended 到 main 背景
+  scrollbar-width: thin;                                                                      /* 滚动条宽度：细滚动条 */
+  scrollbar-color: #2c322a var(--bg);                                                         /* 滚动条颜色：#2c322a var(--bg) */
+}                                                                                             /* 当前样式规则结束 */
+::-webkit-scrollbar { width: 5px; height: 0; }                                                /* 选择器 ::-webkit-scrollbar */
+::-webkit-scrollbar-track { background: var(--bg); }                                          /* 选择器 ::-webkit-scrollbar-track */
+::-webkit-scrollbar-thumb {                                                                   /* 选择器 ::-webkit-scrollbar-thumb */
+  background: #2c322a;                                                                        /* 背景：#2c322a */
+  border-radius: 3px;                                                                         /* 圆角半径：3px */
+}                                                                                             /* 当前样式规则结束 */
+::-webkit-scrollbar-thumb:hover { background: #3b4a33; }                                      /* 选择器 ::-webkit-scrollbar-thumb:hover */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }                            /* 选择器 ::-webkit-scrollbar-button */
+::-webkit-scrollbar-corner { background: var(--bg); }                                         /* 选择器 ::-webkit-scrollbar-corner */
+
+body {                                                                                        /* 选择器 body */
+  margin: 0;                                                                                  /* 外边距：0 */
+  background: var(--bg);                                                                      /* 背景：var(--bg) */
+  color: var(--text);                                                                         /* 文字颜色：var(--text) */
+  min-height: 100vh;                                                                          /* 最小高度：100vh */
+}                                                                                             /* 当前样式规则结束 */
+
+.app { width: 450px; max-width: none; margin: 0 auto; padding: 28px 0 60px; }                 /* 选择器 .app */
+
+.header {                                                                                     /* 选择器 .header */
+  display: flex; align-items: center; gap: 14px; margin-bottom: 22px;                         /* 布局显示方式：flex; align-items: center; gap: 14px */
+}                                                                                             /* 当前样式规则结束 */
+.logo {                                                                                       /* 选择器 .logo */
+  width: 40px; height: 40px; border-radius: 9px; flex: none;                                  /* 宽度：40px; height: 40px; border-radius: 9 */
+  background: linear-gradient(145deg, var(--green), var(--green-dim));                        /* 背景：linear-gradient(145deg, var(--green) */
+  display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #0b1407;      /* 布局显示方式：grid; place-items: center; font-weig */
+  box-shadow: 0 0 22px rgba(68,214,44,.28);                                                   /* 阴影效果：0 0 22px rgba(68,214,44,.28) */
+}                                                                                             /* 当前样式规则结束 */
+.header h1 { font-size: 22px; margin: 0; letter-spacing: .3px; }                              /* 样式声明：.header h1 { font-size: 22px; margin: 0; lette */
+.header .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }                       /* 样式声明：.header .sub { color: var(--muted); font-size: */
+.spacer { flex: 1; }                                                                          /* 选择器 .spacer */
+.badge {                                                                                      /* 选择器 .badge */
+  font-size: 11px; padding: 5px 10px; border-radius: 20px; font-weight: 600;                  /* 字号：11px; padding: 5px 10px; border-radi */
+  border: 1px solid var(--border); color: var(--muted);                                       /* 边框：1px solid var(--border); color: var( */
+}                                                                                             /* 当前样式规则结束 */
+.badge.live { color: var(--green); border-color: var(--green-dim); }                          /* 选择器 .badge.live */
+.badge.sim { color: var(--amber); border-color: #7a5c15; }                                    /* 选择器 .badge.sim */
+
+.tabs { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; margin-bottom: 20px; }  /* 选择器 .tabs */
+.tab {                                                                                        /* 选择器 .tab */
+  padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);                     /* 内边距：9px 12px; border-radius: 8px; border */
+  background: var(--panel); color: var(--muted); cursor: pointer; font-size: 13px;            /* 背景：var(--panel); color: var(--muted); */
+  font-weight: 600; transition: .15s; white-space: nowrap;                                    /* 字重：600; transition: .15s; white-space: */
+}                                                                                             /* 当前样式规则结束 */
+.tab:hover { color: var(--text); border-color: #3a404c; }                                     /* 选择器 .tab:hover */
+.tab.active { color: #0b1407; background: var(--green); border-color: var(--green); }         /* 选择器 .tab.active */
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }  /* 选择器 .grid */
+.card {                                                                                       /* 选择器 .card */
+  background: var(--panel); border: 1px solid var(--border);                                  /* 背景：var(--panel); border: 1px solid va */
+  border-radius: var(--radius); padding: 18px 18px 20px;                                      /* 圆角半径：var(--radius); padding: 18px 18px */
+}                                                                                             /* 当前样式规则结束 */
+.card.wide { grid-column: 1 / -1; }                                                           /* 选择器 .card.wide */
+.card h2 { font-size: 14px; margin: 0 0 16px; color: var(--text); letter-spacing: .4px; }     /* 样式声明：.card h2 { font-size: 14px; margin: 0 0 16px; */
+.card h2 .hint { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 8px; }  /* 样式声明：.card h2 .hint { font-weight: 400; color: var( */
+
+.kv { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13px; border-bottom: 1px dashed #262a31; }  /* 选择器 .kv */
+.kv:last-child { border-bottom: none; }                                                       /* 选择器 .kv:last-child */
+.kv .k { color: var(--muted); }                                                               /* 样式声明：.kv .k { color: var(--muted); } */
+.kv .v { font-weight: 600; font-variant-numeric: tabular-nums; }                              /* 样式声明：.kv .v { font-weight: 600; font-variant-numeri */
+.kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }                      /* 选择器 .kv-grid */
+.kv-grid .kv { min-width: 0; gap: 6px; }                                                      /* 样式声明：.kv-grid .kv { min-width: 0; gap: 6px; } */
+.kv-grid .kv .k { white-space: nowrap; flex: none; }                                          /* 样式声明：.kv-grid .kv .k { white-space: nowrap; flex: n */
+.kv-grid .kv .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }  /* 样式声明：.kv-grid .kv .v { overflow: hidden; text-overf */
+.store-path { font-size: 11px; color: var(--muted); word-break: break-all; line-height: 1.5; }  /* 选择器 .store-path */
+.v.green { color: var(--green); }                                                             /* 选择器 .v.green */
+.v.amber { color: var(--amber); }                                                             /* 选择器 .v.amber */
+
+.hero { display: flex; align-items: center; gap: 18px; margin-bottom: 6px; }                  /* 选择器 .hero */
+/* Synapse 4 battery indicator (official 20x20 SVG + stepped SMIL charge animation) */         雷云 4 电量 indicator (官方 20x20 SVG + stepped SMIL charge animation)
+.tab-battery { margin-left: auto; flex: none; display: flex; align-items: center; padding-left: 4px; }  /* 选择器 .tab-battery */
+.battery-badge { display: flex; align-items: center; gap: 5px; color: #ccc; flex: none; }     /* 选择器 .battery-badge */
+.battery-icon { width: 20px; height: 20px; display: block; flex: none; }                      /* 选择器 .battery-icon */
+.battery-pct {                                                                                /* 选择器 .battery-pct */
+  font-size: 13px; font-weight: 600; color: #ccc;                                             /* 字号：13px; font-weight: 600; color: #ccc */
+  font-variant-numeric: tabular-nums; line-height: 1;                                         /* font-variant-numeric：tabular-nums; line-height: 1 */
+}                                                                                             /* 当前样式规则结束 */
+.battery-badge.charging .battery-pct { color: var(--green); }                                 /* 样式声明：.battery-badge.charging .battery-pct { color: */
+.battery-state { font-size: 11px; color: var(--muted); margin-left: 2px; white-space: nowrap; }  /* 选择器 .battery-state */
+.battery-badge.charging .battery-state { color: var(--green); }                               /* 样式声明：.battery-badge.charging .battery-state { color */
+.ov-device .battery-badge {                                                                   /* 样式声明：.ov-device .battery-badge { */
+  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);                     /* 内边距：8px 12px; border-radius: 8px; border */
+  background: var(--panel-2); gap: 7px;                                                       /* 背景：var(--panel-2); gap: 7px */
+}                                                                                             /* 当前样式规则结束 */
+.ov-device .battery-icon { width: 26px; height: 26px; }                                       /* 样式声明：.ov-device .battery-icon { width: 26px; height */
+.ov-device .battery-pct { font-size: 17px; }                                                  /* 样式声明：.ov-device .battery-pct { font-size: 17px; } */
+.ov-device .battery-state { font-size: 11px; }                                                /* 样式声明：.ov-device .battery-state { font-size: 11px; } */
+.hero .info .name { font-size: 16px; font-weight: 700; }                                      /* 样式声明：.hero .info .name { font-size: 16px; font-weig */
+.hero .info .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }                  /* 样式声明：.hero .info .meta { color: var(--muted); font- */
+
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }                                            /* 选择器 .seg */
+.chip {                                                                                       /* 选择器 .chip */
+  padding: 8px 13px; border-radius: 7px; border: 1px solid var(--border);                     /* 内边距：8px 13px; border-radius: 7px; border */
+  background: var(--panel-2); color: var(--text); cursor: pointer; font-size: 13px;           /* 背景：var(--panel-2); color: var(--text) */
+  font-weight: 600; transition: .15s;                                                         /* 字重：600; transition: .15s */
+}                                                                                             /* 当前样式规则结束 */
+.chip:hover { border-color: var(--green-dim); }                                               /* 选择器 .chip:hover */
+.chip.active { background: var(--green); color: #0b1407; border-color: var(--green); }        /* 选择器 .chip.active */
+.chip.sm { padding: 6px 10px; font-size: 12px; }                                              /* 选择器 .chip.sm */
+
+label.field { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 5px; }     /* 选择器 label.field */
+input[type="text"], input[type="number"], select {                                            /* 样式声明：input[type="text"], input[type="number"], sele */
+  width: 100%; padding: 9px 11px; border-radius: 7px; border: 1px solid var(--border);        /* 宽度：100%; padding: 9px 11px; border-radi */
+  background: var(--panel-2); color: var(--text); font-size: 13px; outline: none;             /* 背景：var(--panel-2); color: var(--text) */
+}                                                                                             /* 当前样式规则结束 */
+input:focus, select:focus { border-color: var(--green-dim); }                                 /* input：focus, select:focus { border-color: */
+input[type="color"] { width: 46px; height: 36px; border: none; background: none; cursor: pointer; }  /* 选择器 input[type="color"] */
+input[type="range"] { width: 100%; accent-color: var(--green); }                              /* 选择器 input[type="range"] */
+
+.row { display: flex; gap: 10px; align-items: center; }                                       /* 选择器 .row */
+.row > * { min-width: 0; }                                                                    /* 样式声明：.row > * { min-width: 0; } */
+.grow { flex: 1; }                                                                            /* 选择器 .grow */
+
+.btn {                                                                                        /* 选择器 .btn */
+  padding: 9px 16px; border-radius: 7px; border: 1px solid var(--green-dim);                  /* 内边距：9px 16px; border-radius: 7px; border */
+  background: transparent; color: var(--green); cursor: pointer; font-size: 13px; font-weight: 600;  /* 背景：transparent; color: var(--green); cu */
+  transition: .15s;                                                                           /* 过渡动画：.15s */
+}                                                                                             /* 当前样式规则结束 */
+.btn:hover { background: rgba(68,214,44,.12); }                                               /* 选择器 .btn:hover */
+.btn.primary { background: var(--green); color: #0b1407; border-color: var(--green); }        /* 选择器 .btn.primary */
+.btn.primary:hover { background: #55e838; }                                                   /* 选择器 .btn.primary:hover */
+.btn.danger { border-color: #7a2b2d; color: var(--red); }                                     /* 选择器 .btn.danger */
+.btn:disabled { opacity: .45; cursor: not-allowed; }                                          /* 选择器 .btn:disabled */
+
+.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; }  /* 选择器 .toggle */
+.switch {                                                                                     /* 选择器 .switch */
+  width: 42px; height: 23px; border-radius: 14px; background: #343943; position: relative;    /* 宽度：42px; height: 23px; border-radius: 1 */
+  transition: .2s; flex: none;                                                                /* 过渡动画：.2s; flex: none */
+}                                                                                             /* 当前样式规则结束 */
+.switch::after {                                                                              /* 选择器 .switch::after */
+  content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px;            /* 伪元素内容：""; position: absolute; top: 3px; le */
+  border-radius: 50%; background: #cfd4dc; transition: .2s;                                   /* 圆角半径：50%; background: #cfd4dc; transition */
+}                                                                                             /* 当前样式规则结束 */
+.switch.on { background: var(--green-dim); }                                                  /* 选择器 .switch.on */
+.switch.on::after { left: 22px; background: var(--green); }                                   /* 选择器 .switch.on::after */
+
+.game-row {                                                                                   /* 选择器 .game-row */
+  display: flex; gap: 8px; align-items: center; padding: 8px 0;                               /* 布局显示方式：flex; gap: 8px; align-items: center; */
+  border-bottom: 1px dashed #262a31;                                                          /* 下边框：1px dashed #262a31 */
+}                                                                                             /* 当前样式规则结束 */
+.game-row .name { flex: 1; font-size: 13px; }                                                 /* 样式声明：.game-row .name { flex: 1; font-size: 13px; } */
+.game-row .name small { display: block; color: var(--muted); font-size: 11px; }               /* 样式声明：.game-row .name small { display: block; color: */
+
+.toast {                                                                                      /* 选择器 .toast */
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);                      /* 定位方式：fixed; bottom: 24px; left: 50%; tran */
+  padding: 11px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;                  /* 内边距：11px 20px; border-radius: 8px; font- */
+  background: #22301f; border: 1px solid var(--green-dim); color: var(--green);               /* 背景：#22301f; border: 1px solid var(--g */
+  box-shadow: 0 8px 30px rgba(0,0,0,.4); z-index: 50;                                         /* 阴影效果：0 8px 30px rgba(0,0,0,.4); z-index: */
+}                                                                                             /* 当前样式规则结束 */
+.toast.err { background: #311d1e; border-color: #7a2b2d; color: var(--red); }                 /* 选择器 .toast.err */
+
+.muted { color: var(--muted); font-size: 12px; line-height: 1.6; }                            /* 选择器 .muted */
+.center { text-align: center; padding: 40px 0; color: var(--muted); }                         /* 选择器 .center */
+.loading { color: var(--green); }                                                             /* 选择器 .loading */
+.errbox { color: var(--red); font-size: 13px; }                                               /* 选择器 .errbox */
+
+.section-note { color: var(--muted); font-size: 12px; margin: -6px 0 14px; }                  /* 选择器 .section-note */
+
+/* Synapse-style sensitivity / DPI panel */                                                    雷云风格 灵敏度 / DPI panel
+.dpi-layout {                                                                                 /* 选择器 .dpi-layout */
+  display: grid;                                                                              /* 布局显示方式：网格布局 */
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);                                /* 网格列定义：minmax(0, 1.65fr) minmax(260px, 1fr) */
+  gap: 16px;                                                                                  /* 子项间距：16px */
+  align-items: start;                                                                         /* 交叉轴对齐：start */
+}                                                                                             /* 当前样式规则结束 */
+@media (max-width: 760px) {                                                                   /* CSS 规则声明：@media (max-width: 760px) { */
+  .dpi-layout { grid-template-columns: 1fr; }                                                 /* 选择器 .dpi-layout */
+}                                                                                             /* 当前样式规则结束 */
+
+/* Standalone DPI / polling pages: fixed 450px width, no horizontal scrollbar */               Standalone DPI / 轮询 pages 固定 450px 宽度 无 horizontal scrollbar
+.page-wrap { width: 450px; max-width: none; margin: 0 auto; }                                 /* 选择器 .page-wrap */
+.dpi-solo { display: flex; flex-direction: column; gap: 16px; }                               /* 选择器 .dpi-solo */
+.page-wrap .poll-config { grid-template-columns: 1fr; }                                       /* 样式声明：.page-wrap .poll-config { grid-template-column */
+.rate-grid.rate-grid-all {                                                                    /* 选择器 .rate-grid.rate-grid-all */
+  grid-template-columns: repeat(7, minmax(0, 1fr));                                           /* 网格列定义：repeat(7, minmax(0, 1fr)) */
+  gap: 4px;                                                                                   /* 子项间距：4px */
+}                                                                                             /* 当前样式规则结束 */
+.rate-grid-all .chip {                                                                        /* 样式声明：.rate-grid-all .chip { */
+  padding: 6px 2px;                                                                           /* 内边距：6px 2px */
+  font-size: 11px;                                                                            /* 字号：11px */
+  white-space: nowrap;                                                                        /* 空白处理：不换行 */
+}                                                                                             /* 当前样式规则结束 */
+.syn-card {                                                                                   /* 选择器 .syn-card */
+  background: #15161a;                                                                        /* 背景：#15161a */
+  border: 1px solid #26282d;                                                                  /* 边框：1px solid #26282d */
+  border-radius: 10px;                                                                        /* 圆角半径：10px */
+  padding: 18px 20px;                                                                         /* 内边距：18px 20px */
+}                                                                                             /* 当前样式规则结束 */
+.syn-title { color: var(--green); font-size: 14px; font-weight: 600; margin-bottom: 6px; }    /* 选择器 .syn-title */
+.syn-sub { color: #9aa1ac; font-size: 12px; line-height: 1.5; margin-bottom: 14px; }          /* 选择器 .syn-sub */
+.syn-toggle {                                                                                 /* 选择器 .syn-toggle */
+  display: flex; align-items: center; justify-content: space-between;                         /* 布局显示方式：flex; align-items: center; justify-c */
+  font-size: 13px; cursor: pointer; margin-bottom: 8px;                                       /* 字号：13px; cursor: pointer; margin-bottom */
+}                                                                                             /* 当前样式规则结束 */
+.syn-toggle .switch { width: 38px; height: 20px; }                                            /* 样式声明：.syn-toggle .switch { width: 38px; height: 20p */
+.syn-toggle .switch::after { top: 3px; left: 3px; width: 14px; height: 14px; }                /* 样式声明：.syn-toggle .switch::after { top: 3px; left: 3 */
+.syn-toggle .switch.on::after { left: 20px; }                                                 /* 样式声明：.syn-toggle .switch.on::after { left: 20px; } */
+.dpi-row {                                                                                    /* 选择器 .dpi-row */
+  display: grid; grid-template-columns: 44px minmax(0, 1fr);                                  /* 布局显示方式：grid; grid-template-columns: 44px mi */
+  gap: 12px; padding: 12px 0; border-top: 1px solid #24272d;                                  /* 子项间距：12px; padding: 12px 0; border-top: 1 */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-row:first-child { border-top: none; }                                                    /* 选择器 .dpi-row:first-child */
+.dpi-badge {                                                                                  /* 选择器 .dpi-badge */
+  width: 30px; height: 30px; margin-top: 2px; border-radius: 50%;                             /* 宽度：30px; height: 30px; margin-top: 2px; */
+  border: 1px solid #3a3f47; background: #202329; color: #9aa1ac;                             /* 边框：1px solid #3a3f47; background: #2023 */
+  font-size: 12px; font-weight: 700; position: relative;                                      /* 字号：12px; font-weight: 700; position: re */
+  display: grid; place-items: center; cursor: pointer; padding: 0;                            /* 布局显示方式：grid; place-items: center; cursor: p */
+  transition: .15s;                                                                           /* 过渡动画：.15s */
+}                                                                                             /* 当前样式规则结束 */
+.badge-dot {                                                                                  /* 选择器 .badge-dot */
+  position: absolute; top: -2px; right: -2px; width: 8px; height: 8px;                        /* 定位方式：absolute; top: -2px; right: -2px; wi */
+  border-radius: 50%; box-shadow: 0 0 0 2px #15161a;                                          /* 圆角半径：50%; box-shadow: 0 0 0 2px #15161a */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-row.active .dpi-badge {                                                                  /* 样式声明：.dpi-row.active .dpi-badge { */
+  width: 38px; height: 38px; margin-top: 0;                                                   /* 宽度：38px; height: 38px; margin-top: 0 */
+  background: var(--green); border-color: var(--green); color: #0b1407;                       /* 背景：var(--green); border-color: var(-- */
+  box-shadow: 0 0 16px rgba(68, 214, 44, .35);                                                /* 阴影效果：0 0 16px rgba(68, 214, 44, .35) */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-main { min-width: 0; }                                                                   /* 选择器 .dpi-main */
+.dpi-line { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }             /* 选择器 .dpi-line */
+.dpi-value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }         /* 选择器 .dpi-value */
+.dpi-row.active .dpi-value { color: var(--green); }                                           /* 样式声明：.dpi-row.active .dpi-value { color: var(--gree */
+.dpi-unit { font-size: 11px; color: #6f7783; }                                                /* 选择器 .dpi-unit */
+.dpi-track { position: relative; height: 18px; }                                              /* 选择器 .dpi-track */
+.dpi-ticks {                                                                                  /* 选择器 .dpi-ticks */
+  position: absolute; left: 0; right: 0; bottom: 0; height: 6px;                              /* 定位方式：absolute; left: 0; right: 0; bottom: */
+  background: repeating-linear-gradient(90deg, #394031 0 1px, transparent 1px 9px);           /* 背景：repeating-linear-gradient(90deg, #39 */
+  opacity: .65; pointer-events: none;                                                         /* 不透明度：.65; pointer-events: none */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-range {                                                                                  /* 选择器 .dpi-range */
+  -webkit-appearance: none; appearance: none; position: relative; z-index: 1;                 /* -webkit-appearance：none; appearance: none; position: re */
+  width: 100%; height: 6px; margin: 6px 0 0; border-radius: 3px; outline: none;               /* 宽度：100%; height: 6px; margin: 6px 0 0; */
+  background: linear-gradient(90deg, var(--green) 0 var(--fill, 0%), #343a31 var(--fill, 0%) 100%);  /* 背景：linear-gradient(90deg, var(--green) */
+  cursor: pointer;                                                                            /* 鼠标指针样式：手型指针 */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-range::-webkit-slider-thumb {                                                            /* 选择器 .dpi-range::-webkit-slider-thumb */
+  -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;                    /* -webkit-appearance：none; width: 12px; height: 12px; bor */
+  background: var(--green); border: 2px solid #0e120c; box-shadow: 0 0 0 1px var(--green-dim);  /* 背景：var(--green); border: 2px solid #0 */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-range::-moz-range-thumb {                                                                /* 选择器 .dpi-range::-moz-range-thumb */
+  width: 12px; height: 12px; border-radius: 50%;                                              /* 宽度：12px; height: 12px; border-radius: 5 */
+  background: var(--green); border: 2px solid #0e120c;                                        /* 背景：var(--green); border: 2px solid #0 */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-range:disabled { opacity: .45; cursor: not-allowed; }                                    /* 选择器 .dpi-range:disabled */
+.dpi-scale {                                                                                  /* 选择器 .dpi-scale */
+  display: flex; justify-content: space-between;                                              /* 布局显示方式：flex; justify-content: space-between */
+  color: #727a86; font-size: 10px; margin-top: 2px;                                           /* 文字颜色：#727a86; font-size: 10px; margin-t */
+}                                                                                             /* 当前样式规则结束 */
+.syn-side { display: flex; flex-direction: column; gap: 16px; }                               /* 选择器 .syn-side */
+.rate-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }                /* 选择器 .rate-grid */
+.rate { text-align: center; padding: 8px 4px; }                                               /* 选择器 .rate */
+.syn-current {                                                                                /* 选择器 .syn-current */
+  display: flex; justify-content: space-between; align-items: center;                         /* 布局显示方式：flex; justify-content: space-between */
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid #24272d;                         /* 上外边距：14px; padding-top: 12px; border-top: */
+  font-size: 12px; color: #9aa1ac;                                                            /* 字号：12px; color: #9aa1ac */
+}                                                                                             /* 当前样式规则结束 */
+.syn-current strong { color: var(--green); font-size: 14px; }                                 /* 样式声明：.syn-current strong { color: var(--green); fon */
+.syn-action { width: 100%; margin-top: 12px; }                                                /* 选择器 .syn-action */
+.syn-note { color: #727a86; font-size: 11px; line-height: 1.5; margin: 12px 0 0; }            /* 选择器 .syn-note */
+
+/* Editable DPI number + steppers */                                                           Editable DPI 编号 + steppers
+.dpi-number-edit { display: inline-flex; align-items: center; gap: 4px; }                     /* 选择器 .dpi-number-edit */
+.dpi-value {                                                                                  /* 选择器 .dpi-value */
+  font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;                      /* 字号：15px; font-weight: 700; font-variant */
+  background: none; border: 1px solid transparent; border-radius: 4px;                        /* 背景：none; border: 1px solid transparent; */
+  color: inherit; padding: 1px 4px; cursor: default; line-height: 1.2;                        /* 文字颜色：inherit; padding: 1px 4px; cursor: d */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-value.editable { cursor: text; border-bottom: 1px dashed #46503d; }                      /* 选择器 .dpi-value.editable */
+.dpi-value.editable:hover { border-color: var(--green-dim); background: #1b1f18; }            /* 选择器 .dpi-value.editable:hover */
+.dpi-num-input {                                                                              /* 选择器 .dpi-num-input */
+  width: 74px; font-size: 14px; font-weight: 700; color: var(--green);                        /* 宽度：74px; font-size: 14px; font-weight: */
+  background: #0e100d; border: 1px solid var(--green-dim); border-radius: 4px;                /* 背景：#0e100d; border: 1px solid var(--g */
+  padding: 2px 4px; outline: none;                                                            /* 内边距：2px 4px; outline: none */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-num-input:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(68,214,44,.12); }  /* 选择器 .dpi-num-input:focus */
+.dpi-step { display: inline-flex; flex-direction: column; gap: 1px; }                         /* 选择器 .dpi-step */
+.dpi-step-btn {                                                                               /* 选择器 .dpi-step-btn */
+  width: 16px; height: 12px; padding: 0; font-size: 10px; line-height: 10px;                  /* 宽度：16px; height: 12px; padding: 0; font */
+  color: #9aa1ac; background: #202329; border: 1px solid #343a42; border-radius: 3px;         /* 文字颜色：#9aa1ac; background: #202329; bord */
+  cursor: pointer;                                                                            /* 鼠标指针样式：手型指针 */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-step-btn:hover:not(:disabled) { color: var(--green); border-color: var(--green-dim); }   /* 样式声明：.dpi-step-btn:hover:not(:disabled) { color: va */
+.dpi-step-btn:disabled { opacity: .35; cursor: not-allowed; }                                 /* 选择器 .dpi-step-btn:disabled */
+.dpi-axes { display: flex; flex-direction: column; gap: 10px; min-width: 0; }                 /* 选择器 .dpi-axes */
+.dpi-axes.xy { padding-left: 0; }                                                             /* 选择器 .dpi-axes.xy */
+.dpi-axis-head {                                                                              /* 选择器 .dpi-axis-head */
+  display: flex; align-items: center; justify-content: space-between;                         /* 布局显示方式：flex; align-items: center; justify-c */
+  min-height: 16px; margin-bottom: 2px;                                                       /* 最小高度：16px; margin-bottom: 2px */
+}                                                                                             /* 当前样式规则结束 */
+.dpi-axis-hint { font-size: 10px; color: #6f7783; letter-spacing: .2px; }                     /* 选择器 .dpi-axis-hint */
+.xy-toggle {                                                                                  /* 选择器 .xy-toggle */
+  font-size: 10px; font-weight: 600; line-height: 1; color: #9aa1ac;                          /* 字号：10px; font-weight: 600; line-height: */
+  background: #202329; border: 1px solid #363c44; border-radius: 4px;                         /* 背景：#202329; border: 1px solid #363c44 */
+  padding: 3px 7px; cursor: pointer; transition: .15s;                                        /* 内边距：3px 7px; cursor: pointer; transition */
+}                                                                                             /* 当前样式规则结束 */
+.xy-toggle:hover:not(:disabled) { border-color: var(--green-dim); color: var(--green); }      /* 样式声明：.xy-toggle:hover:not(:disabled) { border-color */
+.xy-toggle.on {                                                                               /* 选择器 .xy-toggle.on */
+  color: #0b1407; background: var(--green); border-color: var(--green);                       /* 文字颜色：#0b1407; background: var(--green); */
+  box-shadow: 0 0 10px rgba(68,214,44,.3);                                                    /* 阴影效果：0 0 10px rgba(68,214,44,.3) */
+}                                                                                             /* 当前样式规则结束 */
+.xy-toggle:disabled { opacity: .35; cursor: not-allowed; }                                    /* 选择器 .xy-toggle:disabled */
+.dpi-axis { display: grid; grid-template-columns: 26px minmax(0,1fr); gap: 8px; align-items: start; }  /* 选择器 .dpi-axis */
+.dpi-axis-label {                                                                             /* 选择器 .dpi-axis-label */
+  display: flex; align-items: center; gap: 4px; padding-top: 2px;                             /* 布局显示方式：flex; align-items: center; gap: 4px; */
+  font-size: 11px; font-weight: 600; color: #9aa1ac;                                          /* 字号：11px; font-weight: 600; color: #9aa1 */
+}                                                                                             /* 当前样式规则结束 */
+.axis-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; }                    /* 选择器 .axis-dot */
+.dpi-row.active .dpi-axis-label { color: var(--green); }                                      /* 样式声明：.dpi-row.active .dpi-axis-label { color: var(- */
+
+/* Merged polling + smart-polling panel: all rates / master switch / config */                 Merged 轮询 + 智能轮询 panel 全部 rates / 主 开关 / config
+.poll-merge { display: flex; flex-direction: column; gap: 16px; }                             /* 选择器 .poll-merge */
+.poll-hint { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 8px; }      /* 选择器 .poll-hint */
+.poll-meta {                                                                                  /* 选择器 .poll-meta */
+  display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 16px;                           /* 布局显示方式：flex; flex-wrap: wrap; gap: 10px 28p */
+  padding-top: 12px; border-top: 1px solid #24272d;                                           /* 上内边距：12px; border-top: 1px solid #24272d */
+  font-size: 12px; color: #9aa1ac;                                                            /* 字号：12px; color: #9aa1ac */
+}                                                                                             /* 当前样式规则结束 */
+.poll-meta strong { color: var(--green); font-weight: 600; margin-left: 4px; }                /* 样式声明：.poll-meta strong { color: var(--green); font- */
+.smart-master {                                                                               /* 选择器 .smart-master */
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;              /* 布局显示方式：flex; align-items: center; justify-c */
+  padding: 16px 20px; background: #15161a; border: 1px solid #2d3a2b;                         /* 内边距：16px 20px; background: #15161a; bord */
+  border-radius: 10px; cursor: pointer; transition: .15s;                                     /* 圆角半径：10px; cursor: pointer; transition: . */
+}                                                                                             /* 当前样式规则结束 */
+.smart-master:hover { border-color: var(--green-dim); }                                       /* 选择器 .smart-master:hover */
+.smart-master > div:first-child { flex: 1; min-width: 0; }                                    /* 选择器 .smart-master > div:first-child */
+.smart-master .syn-sub { margin-bottom: 0; }                                                  /* 样式声明：.smart-master .syn-sub { margin-bottom: 0; } */
+.master-toggle { flex: none; font-size: 12px; font-weight: 600; }                             /* 选择器 .master-toggle */
+.master-toggle .switch { width: 40px; height: 22px; }                                         /* 样式声明：.master-toggle .switch { width: 40px; height: */
+.master-toggle .switch::after { top: 3px; left: 3px; width: 16px; height: 16px; }             /* 样式声明：.master-toggle .switch::after { top: 3px; left */
+.master-toggle .switch.on::after { left: 21px; }                                              /* 样式声明：.master-toggle .switch.on::after { left: 21px; */
+.poll-config { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }  /* 选择器 .poll-config */
+@media (max-width: 760px) { .poll-config { grid-template-columns: 1fr; } }                    /* CSS 规则声明：@media (max-width: 760px) { .poll-config { g */
+.poll-idle-note {                                                                             /* 选择器 .poll-idle-note */
+  font-size: 12px; color: var(--green); background: #1b241a;                                  /* 字号：12px; color: var(--green); backgroun */
+  border: 1px solid #2e442a; border-radius: 6px; padding: 8px 10px; margin: 4px 0 6px;        /* 边框：1px solid #2e442a; border-radius: 6p */
+}                                                                                             /* 当前样式规则结束 */
+.poll-off-note { color: var(--muted); font-size: 13px; text-align: center; padding: 22px; }   /* 选择器 .poll-off-note */
+
+/* Synapse-style overview page: two compact cards per row */                                   雷云风格 overview page two compact cards per 行
+.ov-layout { display: flex; flex-direction: column; gap: 12px; }                              /* 选择器 .ov-layout */
+.ov-device { display: flex; align-items: center; justify-content: space-between; gap: 12px; }  /* 选择器 .ov-device */
+.ov-device .syn-title { font-size: 18px; margin-bottom: 4px; }                                /* 样式声明：.ov-device .syn-title { font-size: 18px; margi */
+.ov-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }                     /* 选择器 .ov-badges */
+.ov-modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }   /* 选择器 .ov-modules */
+.ov-module { display: flex; flex-direction: column; gap: 5px; padding: 12px; }                /* 选择器 .ov-module */
+.ov-module .syn-title { font-size: 14px; }                                                    /* 样式声明：.ov-module .syn-title { font-size: 14px; } */
+.ov-module .syn-sub { font-size: 11px; }                                                      /* 样式声明：.ov-module .syn-sub { font-size: 11px; } */
+.ov-module .syn-action { margin-top: auto; font-size: 12px; padding: 7px 8px; }               /* 样式声明：.ov-module .syn-action { margin-top: auto; fon */
+.ov-module .rate-grid { gap: 4px; }                                                           /* 样式声明：.ov-module .rate-grid { gap: 4px; } */
+.ov-module .rate-grid .chip { padding: 5px 2px; font-size: 11px; }                            /* 样式声明：.ov-module .rate-grid .chip { padding: 5px 2px */
+.ov-metric {                                                                                  /* 选择器 .ov-metric */
+  font-size: 24px; font-weight: 700; line-height: 1.15; color: var(--green);                  /* 字号：24px; font-weight: 700; line-height: */
+  font-variant-numeric: tabular-nums; margin-top: 2px;                                        /* font-variant-numeric：tabular-nums; margin-top: 2px */
+}                                                                                             /* 当前样式规则结束 */
+.ov-metric.sm { font-size: 20px; }                                                            /* 选择器 .ov-metric.sm */
+.ov-metric small { font-size: 11px; color: #9aa1ac; font-weight: 500; margin-left: 4px; }     /* 样式声明：.ov-metric small { font-size: 11px; color: #9a */
+.ov-sub { font-size: 11px; color: #9aa1ac; }                                                  /* 选择器 .ov-sub */
+.ov-dots { display: flex; gap: 6px; margin: 2px 0; }                                          /* 选择器 .ov-dots */
+.ov-dot {                                                                                     /* 选择器 .ov-dot */
+  width: 11px; height: 11px; border-radius: 50%;                                              /* 宽度：11px; height: 11px; border-radius: 5 */
+  background: #343a42; border: 1px solid #4a515c;                                             /* 背景：#343a42; border: 1px solid #4a515c */
+}                                                                                             /* 当前样式规则结束 */
+.ov-dot.active {                                                                              /* 选择器 .ov-dot.active */
+  background: var(--green); border-color: var(--green);                                       /* 背景：var(--green); border-color: var(-- */
+  box-shadow: 0 0 9px rgba(68, 214, 44, .4);                                                  /* 阴影效果：0 0 9px rgba(68, 214, 44, .4) */
+}                                                                                             /* 当前样式规则结束 */
+.ov-actions { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }             /* 选择器 .ov-actions */
+.ov-actions .btn { flex: 0 0 auto; white-space: nowrap; }                                     /* 样式声明：.ov-actions .btn { flex: 0 0 auto; white-space */
+.ov-actions .syn-note {                                                                       /* 样式声明：.ov-actions .syn-note { */
+  margin: 0; flex: 1; min-width: 0; font-size: 11px;                                          /* 外边距：0; flex: 1; min-width: 0; font-size: */
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;                             /* 空白处理：nowrap; overflow: hidden; text-overf */
+}                                                                                             /* 当前样式规则结束 */
+@media (max-width: 760px) { .ov-device { flex-direction: row; } }                             /* CSS 规则声明：@media (max-width: 760px) { .ov-device { fle */
+
+/* Modal dialogs for smart-polling config and the game file picker */                          Modal dialogs 为 智能轮询 config 并 game 文件 picker
+.modal-backdrop {                                                                             /* 选择器 .modal-backdrop */
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;                 /* 定位方式：fixed; inset: 0; z-index: 50; displa */
+  background: rgba(0, 0, 0, .66); padding: 16px;                                              /* 背景：rgba(0, 0, 0, .66); padding: 16px */
+}                                                                                             /* 当前样式规则结束 */
+.modal {                                                                                      /* 选择器 .modal */
+  width: 680px; max-width: 100%; max-height: 86vh; overflow: auto;                            /* 宽度：680px; max-width: 100%; max-height: */
+  background: #15161a; border: 1px solid #343840; border-radius: 12px;                        /* 背景：#15161a; border: 1px solid #343840 */
+  padding: 18px 20px 22px; box-shadow: 0 24px 70px rgba(0, 0, 0, .55);                        /* 内边距：18px 20px 22px; box-shadow: 0 24px 7 */
+}                                                                                             /* 当前样式规则结束 */
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }  /* 选择器 .modal-head */
+.modal-x {                                                                                    /* 选择器 .modal-x */
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;                   /* 边框：0; background: transparent; color: v */
+  font-size: 24px; line-height: 1; padding: 0 4px;                                            /* 字号：24px; line-height: 1; padding: 0 4px */
+}                                                                                             /* 当前样式规则结束 */
+.modal-x:hover { color: var(--text); }                                                        /* 选择器 .modal-x:hover */
+.master-actions { display: flex; align-items: center; gap: 10px; flex: none; }                /* 选择器 .master-actions */
+.cfg-btn { padding: 7px 12px; font-size: 12px; white-space: nowrap; }                         /* 选择器 .cfg-btn */
+.poll-state-note { color: var(--muted); font-size: 12px; text-align: center; margin-top: -4px; }  /* 选择器 .poll-state-note */
+
+.picker { display: flex; flex-direction: column; gap: 10px; }                                 /* 选择器 .picker */
+.picker-roots { display: flex; gap: 6px; flex-wrap: wrap; }                                   /* 选择器 .picker-roots */
+.picker-path {                                                                                /* 选择器 .picker-path */
+  font-size: 11px; color: var(--green); background: #101216; border: 1px solid #24272d;       /* 字号：11px; color: var(--green); backgroun */
+  border-radius: 6px; padding: 7px 9px; word-break: break-all;                                /* 圆角半径：6px; padding: 7px 9px; word-break: b */
+}                                                                                             /* 当前样式规则结束 */
+.picker-list {                                                                                /* 选择器 .picker-list */
+  height: 240px; overflow: auto; border: 1px solid #282b31; border-radius: 8px;               /* 高度：240px; overflow: auto; border: 1px s */
+  background: #101216; padding: 6px;                                                          /* 背景：#101216; padding: 6px */
+}                                                                                             /* 当前样式规则结束 */
+.game-entry {                                                                                 /* 选择器 .game-entry */
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;               /* 布局显示方式：flex; align-items: center; gap: 10px */
+  padding: 7px 9px; border: 0; border-radius: 6px; background: transparent;                   /* 内边距：7px 9px; border: 0; border-radius: 6 */
+  color: var(--text); cursor: pointer; font-size: 13px;                                       /* 文字颜色：var(--text); cursor: pointer; font */
+}                                                                                             /* 当前样式规则结束 */
+.game-entry:hover { background: #20232a; }                                                    /* 选择器 .game-entry:hover */
+.game-icon {                                                                                  /* 选择器 .game-icon */
+  width: 24px; height: 24px; flex: 0 0 auto; border-radius: 5px; object-fit: contain;         /* 宽度：24px; height: 24px; flex: 0 0 auto; */
+  display: grid; place-items: center; font-size: 14px; font-weight: 700;                      /* 布局显示方式：grid; place-items: center; font-size */
+  background: #262a31; color: var(--muted);                                                   /* 背景：#262a31; color: var(--muted) */
+}                                                                                             /* 当前样式规则结束 */
+.game-icon.dir { color: var(--amber); }                                                       /* 选择器 .game-icon.dir */
+.game-icon.exe { color: var(--green); }                                                       /* 选择器 .game-icon.exe */
+.game-icon.up { color: var(--text); }                                                         /* 选择器 .game-icon.up */
+.game-icon.placeholder { color: var(--green); background: #1b2615; }                          /* 选择器 .game-icon.placeholder */
+.picker-empty { color: var(--muted); font-size: 12px; padding: 18px; text-align: center; }    /* 选择器 .picker-empty */
+.picker-hint { color: var(--muted); font-size: 12px; margin: -2px 0 0; }                      /* 选择器 .picker-hint */
+.game-rules-card { padding: 16px 20px; }                                                      /* 选择器 .game-rules-card */
+.manual-add { display: flex; flex-direction: column; gap: 12px; }                             /* 选择器 .manual-add */
+.manual-add > button.btn:not(.primary) { align-self: flex-start; }                            /* 样式声明：.manual-add > button.btn:not(.primary) { align */
+.manual-add > .btn.primary { align-self: flex-end; }                                          /* 选择器 .manual-add > .btn.primary */
+.manual-add .picked-head { padding: 10px; border: 1px solid #282b31; border-radius: 8px; background: #101216; }  /* 样式声明：.manual-add .picked-head { padding: 10px; bord */
+.manual-add .rate-grid-all { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }    /* 样式声明：.manual-add .rate-grid-all { grid-template-col */
+.manual-add .rate-grid-all .chip { padding: 7px 2px; font-size: 12px; white-space: nowrap; }  /* 样式声明：.manual-add .rate-grid-all .chip { padding: 7p */
+
+/* ---------- Custom keys (Synapse-style) ---------- */                                        ---------- Custom 按键 (雷云风格) ----------
+.custom-page { display: flex; flex-direction: column; gap: 16px; }                            /* 选择器 .custom-page */
+.custom-page .syn-card { padding: 16px 18px; }                                                /* 样式声明：.custom-page .syn-card { padding: 16px 18px; } */
+.key-mode-switch {                                                                            /* 选择器 .key-mode-switch */
+  display: flex; gap: 0; border: 1px solid var(--border); border-radius: 8px;                 /* 布局显示方式：flex; gap: 0; border: 1px solid var( */
+  overflow: hidden; margin: 4px 0 8px;                                                        /* 溢出处理：hidden; margin: 4px 0 8px */
+}                                                                                             /* 当前样式规则结束 */
+.key-mode-switch button {                                                                     /* 样式声明：.key-mode-switch button { */
+  flex: 1; padding: 8px 0; border: none; background: var(--panel-2);                          /* 弹性布局系数：1; padding: 8px 0; border: none; bac */
+  color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;                    /* 文字颜色：var(--muted); font-size: 12px; fon */
+}                                                                                             /* 当前样式规则结束 */
+.key-mode-switch button.on { background: var(--green); color: #0b1407; }                      /* 样式声明：.key-mode-switch button.on { background: var(- */
+.key-mode-note { color: #7f8792; font-size: 11px; margin-bottom: 8px; }                       /* 选择器 .key-mode-note */
+
+.mouse-diagram {                                                                              /* 选择器 .mouse-diagram */
+  position: relative; width: 100%; height: 280px; margin: 6px 0;                              /* 定位方式：relative; width: 100%; height: 280px */
+  overflow: hidden; border-radius: 8px;                                                       /* 溢出处理：hidden; border-radius: 8px */
+  background-color: #1b1d21;                                                                  /* 背景色：#1b1d21 */
+  background-image: radial-gradient(#3a3d44 1px, transparent 1px);                            /* 背景图：radial-gradient(#3a3d44 1px, transpa */
+  background-size: 14px 14px;                                                                 /* 背景图尺寸：14px 14px */
+  background-position: 7px 7px;                                                               /* 背景图位置：7px 7px */
+}                                                                                             /* 当前样式规则结束 */
+.mouse-diagram .dim-corner {                                                                  /* 样式声明：.mouse-diagram .dim-corner { */
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;                             /* 定位方式：absolute; inset: 0; z-index: 0; poin */
+  background: radial-gradient(transparent 45%, #14161a);                                      /* 背景：radial-gradient(transparent 45%, #14 */
+}                                                                                             /* 当前样式规则结束 */
+.mouse-photo { position: absolute; z-index: 1; }                                              /* 选择器 .mouse-photo */
+.mouse-photo img { width: 100%; height: 100%; object-fit: contain; display: block; }          /* 样式声明：.mouse-photo img { width: 100%; height: 100%; */
+.callout-lines {                                                                              /* 选择器 .callout-lines */
+  position: absolute; z-index: 2; pointer-events: none; overflow: visible;                    /* 定位方式：absolute; z-index: 2; pointer-events */
+}                                                                                             /* 当前样式规则结束 */
+.callout-line { color: #c6cbd2; }                                                             /* 选择器 .callout-line */
+.callout-line path { fill: none; stroke: currentColor; stroke-width: 1.2; }                   /* 样式声明：.callout-line path { fill: none; stroke: curre */
+.callout-line circle { fill: currentColor; }                                                  /* 样式声明：.callout-line circle { fill: currentColor; } */
+.callout-line .sel-ring { fill: none; stroke: currentColor; stroke-width: 1; opacity: 0; }    /* 样式声明：.callout-line .sel-ring { fill: none; stroke: */
+.callout-line.sel .sel-ring, .callout-line.lit .sel-ring { opacity: 1; }                      /* 样式声明：.callout-line.sel .sel-ring, .callout-line.lit */
+.callout-line.disabled { color: rgba(204,204,204,0.28); }                                     /* 选择器 .callout-line.disabled */
+.callout-line.sel, .callout-line.lit { color: var(--line-active, #44d62c); }                  /* 样式声明：.callout-line.sel, .callout-line.lit { color: */
+.mouse-diagram.hyper .callout-line.sel,                                                       /* 样式声明：.mouse-diagram.hyper .callout-line.sel, */
+.mouse-diagram.hyper .callout-line.lit { color: var(--line-hyper, #fd8611); }                 /* 样式声明：.mouse-diagram.hyper .callout-line.lit { color */
+.callout-line .hotspot-svg { fill: transparent; pointer-events: all; cursor: pointer; }       /* 样式声明：.callout-line .hotspot-svg { fill: transparent */
+.callout-label {                                                                              /* 选择器 .callout-label */
+  position: absolute; transform: translateY(-50%);                                            /* 定位方式：absolute; transform: translateY(-50% */
+  border: none; background: none; color: #c6cbd2; font-size: 10px;                            /* 边框：none; background: none; color: #c6cb */
+  line-height: 20px; cursor: pointer; padding: 0 2px; white-space: nowrap;                    /* 行高：20px; cursor: pointer; padding: 0 2p */
+  overflow: hidden; text-overflow: ellipsis; z-index: 3; border-radius: 3px;                  /* 溢出处理：hidden; text-overflow: ellipsis; z-i */
+  transition: background-color .15s, color .15s;                                              /* 过渡动画：background-color .15s, color .15s */
+}                                                                                             /* 当前样式规则结束 */
+.callout-label.disabled { color: rgba(204,204,204,0.35); }                                    /* 选择器 .callout-label.disabled */
+.callout-label:hover, .callout-label.lit { background: #383838; color: var(--line-active, #44d62c); }  /* 样式声明：.callout-label:hover, .callout-label.lit { bac */
+.mouse-diagram.hyper .callout-label:hover,                                                    /* 样式声明：.mouse-diagram.hyper .callout-label:hover, */
+.mouse-diagram.hyper .callout-label.lit { color: var(--line-hyper, #fd8611); }                /* 样式声明：.mouse-diagram.hyper .callout-label.lit { colo */
+.callout-label.sel { color: var(--line-active, #44d62c); font-weight: 600; }                  /* 选择器 .callout-label.sel */
+.mouse-diagram.hyper .callout-label.sel { color: var(--line-hyper, #fd8611); }                /* 样式声明：.mouse-diagram.hyper .callout-label.sel { colo */
+.mouse-image-info {                                                                           /* 选择器 .mouse-image-info */
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;               /* 布局显示方式：flex; align-items: center; justify-c */
+  margin: 2px 0 4px; padding: 6px 8px; border-radius: 6px;                                    /* 外边距：2px 0 4px; padding: 6px 8px; border- */
+  background: var(--panel-2); border: 1px solid #23272f;                                      /* 背景：var(--panel-2); border: 1px solid */
+}                                                                                             /* 当前样式规则结束 */
+.mouse-image-label {                                                                          /* 选择器 .mouse-image-label */
+  flex: 1; min-width: 0; color: #7f8792; font-size: 11px;                                     /* 弹性布局系数：1; min-width: 0; color: #7f8792; fon */
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;                             /* 溢出处理：hidden; text-overflow: ellipsis; whi */
+}                                                                                             /* 当前样式规则结束 */
+.mini-btn {                                                                                   /* 选择器 .mini-btn */
+  flex: none; border: 1px solid var(--border); border-radius: 5px;                            /* 弹性布局系数：none; border: 1px solid var(--border */
+  background: transparent; color: #9aa1ac; font-size: 11px;                                   /* 背景：transparent; color: #9aa1ac; font-si */
+  padding: 3px 8px; cursor: pointer;                                                          /* 内边距：3px 8px; cursor: pointer */
+}                                                                                             /* 当前样式规则结束 */
+.mini-btn:hover { color: var(--green); border-color: var(--green-dim); }                      /* 选择器 .mini-btn:hover */
+
+.key-editor {                                                                                 /* 选择器 .key-editor */
+  border-top: 1px dashed #2a2e37; margin-top: 10px; padding-top: 6px;                         /* 上边框：1px dashed #2a2e37; margin-top: 10px */
+}                                                                                             /* 当前样式规则结束 */
+.key-editor-head {                                                                            /* 选择器 .key-editor-head */
+  display: flex; justify-content: space-between; align-items: center;                         /* 布局显示方式：flex; justify-content: space-between */
+  font-size: 12px; color: var(--muted); margin-top: 8px;                                      /* 字号：12px; color: var(--muted); margin-to */
+}                                                                                             /* 当前样式规则结束 */
+.key-editor-head strong { color: var(--text); }                                               /* 样式声明：.key-editor-head strong { color: var(--text); */
+.key-editor label.field { margin: 10px 0 5px; }                                               /* 样式声明：.key-editor label.field { margin: 10px 0 5px; */
+.key-select {                                                                                 /* 选择器 .key-select */
+  width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);        /* 宽度：100%; padding: 9px 10px; border-radi */
+  background: var(--panel-2); color: var(--text); font-size: 13px; cursor: pointer;           /* 背景：var(--panel-2); color: var(--text) */
+}                                                                                             /* 当前样式规则结束 */
+.key-select:focus { outline: none; border-color: var(--green-dim); }                          /* 选择器 .key-select:focus */
+.key-current { font-size: 11px; color: #7f8792; margin-top: 8px; }                            /* 选择器 .key-current */
+.key-current strong { color: var(--green); }                                                  /* 样式声明：.key-current strong { color: var(--green); } */
+
+.led-options { display: flex; flex-direction: column; gap: 8px; }                             /* 选择器 .led-options */
+.led-option {                                                                                 /* 选择器 .led-option */
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px;                      /* 布局显示方式：flex; align-items: flex-start; gap: */
+  border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2);            /* 边框：1px solid var(--border); border-radi */
+  cursor: pointer; transition: .15s;                                                          /* 鼠标指针样式：pointer; transition: .15s */
+}                                                                                             /* 当前样式规则结束 */
+.led-option:hover { border-color: #3a404c; }                                                  /* 选择器 .led-option:hover */
+.led-option.on { border-color: var(--green-dim); background: #1b2615; }                       /* 选择器 .led-option.on */
+.led-option input { margin-top: 2px; accent-color: var(--green); flex: none; }                /* 样式声明：.led-option input { margin-top: 2px; accent-co */
+.led-text { display: flex; flex-direction: column; gap: 3px; }                                /* 选择器 .led-text */
+.led-label { font-size: 13px; font-weight: 600; color: var(--text); }                         /* 选择器 .led-label */
+.led-desc { font-size: 11px; color: #7f8792; line-height: 1.4; }                              /* 选择器 .led-desc */
+
+.custom-save { display: flex; align-items: center; gap: 12px; }                               /* 选择器 .custom-save */
+.dirty-mark { font-size: 11px; color: var(--amber); }                                         /* 选择器 .dirty-mark */

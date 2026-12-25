@@ -100,6 +100,7 @@ fn main() {                                                       // build.rs �
 
     // Give the single-file desktop exe the official Razer Synapse icon and    // 为单文件桌面 EXE 写入雷云官方图标
     // proper Windows file properties (visible in Explorer / taskbar / shortcut). // 及资源管理器/任务栏可见的文件属性
+    println!("cargo:rerun-if-changed=src/assets/synapse_app.ico"); // 图标变化时触发重编
     let mut res = winres::WindowsResource::new();                 // 创建 Windows 资源编译器
     res.set_icon("src/assets/synapse_app.ico");                   // 设置应用图标（雷云 ICO）
     res.set("ProductName", "WinRazer");                           // 产品名称
@@ -109,6 +110,13 @@ fn main() {                                                       // build.rs �
     if let Err(e) = res.compile() {                               // 编译资源到 EXE，失败仅警告不阻断构建
         println!("cargo:warning=Windows resource compile failed: {e}"); // 输出构建警告
     }                                                             // 编译结果判断结束
+    // GNU ld 不会从静态库 libresource.a 中拉入没有符号引用的 resource.o，      // 说明为何必须直接链接目标文件
+    // 因此显式把 resource.o 作为链接输入，确保图标与版本信息真正写入 EXE。      // 让图标/版本资源在资源管理器与任务栏可见
+    let rc_obj = out.join("resource.o");                          // winres 在 OUT_DIR 生成的 COFF 资源目标文件
+    if rc_obj.is_file() {                                         // 仅 GNU 工具链会生成该文件
+        println!("cargo:rustc-link-arg={}", rc_obj.display());    // 无条件直接链接，绕过静态库符号解析
+        println!("cargo:rerun-if-changed={}", rc_obj.display());  // 资源目标变化时触发重新链接
+    }                                                             // 文件存在判断结束
 }                                                                 // main 结束
 
 fn collect(dir: &Path, out: &mut Vec<PathBuf>) {                  // 递归收集目录下所有文件

@@ -955,7 +955,7 @@ async fn get_mouse_image(                                                       
                 (                                                                   // 调用 （）
                     [                                                               // 语句：[
                         (header::CONTENT_TYPE, img.mime),                           // 调用 （）
-                        (header::CACHE_CONTROL, "public, max-age=86400".to_string()),  // 调用 （）
+                        (header::CACHE_CONTROL, "no-store".to_string()),           // 禁止 WebView2 缓存旧图，设备/版本切换立刻生效
                     ],                                                              // 数组/列表结束
                     img.bytes,                                                      // 语句：img.bytes,
                 )                                                                   // 参数/表达式列表结束
@@ -1019,7 +1019,7 @@ async fn get_button_image(                                                      
         Ok(Some((bytes, mime))) => (                                                // 返回成功结果
             [                                                                       // 语句：[
                 (header::CONTENT_TYPE, mime),                                       // 调用 （）
-                (header::CACHE_CONTROL, "public, max-age=86400".to_string()),       // 调用 （）
+                (header::CACHE_CONTROL, "no-store".to_string()),                    // 禁止 WebView2 缓存旧图，重新下载后立即显示新图
             ],                                                                      // 数组/列表结束
             bytes,                                                                  // 语句：bytes,
         )                                                                           // 参数/表达式列表结束
@@ -1050,7 +1050,7 @@ async fn discover_devices(State(state): State<Arc<AppState>>) -> Json<ApiResult<
             let out = devs.into_iter().map(|d| DiscoverEntry {                      // 声明 out（输出）：调用 into_iter（intoiter）
                 vid: d.vid,                                                         // 语句：vid: d.vid,
                 pid: d.pid,                                                         // 语句：pid: d.pid,
-                name: winrazer::protocol::devices::profile_for_pid(d.pid).name.to_string(),  // 调用 name: winrazer::protocol::devices::p（name: winrazer::protocol::devices::profileforUSB 产品 ID）
+                name: d.product.clone(),                                             // 优先使用硬件自报的 iProduct 型号名，与状态接口一致
                 path: d.path.to_string_lossy().to_string(),                         // 调用 path: d.path.to_string_lossy（to字符串lossy）
             }).collect();                                                           // 当前代码块结束
             Json(ApiResult::ok(out))                                                // 构造 JSON 响应体

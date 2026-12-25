@@ -436,7 +436,7 @@ fn Dashboard(                                                                   
                             class:live=move || status.get().map(|s| !s.simulated).unwrap_or(false)  // 调用 class:live=move || status.get（获取）
                         >{move || match status.get() {                              // 调用 >{move || match status.get（获取）
                             Some(s) if s.simulated => "虚拟设备".to_string(),           // 构造 Some 值
-                            Some(_) => "真机已连接".to_string(),                         // 构造 Some 值
+                            Some(_) => "设备已连接".to_string(),                         // 构造 Some 值
                             None => "连接中…".to_string(),                             // 分支 None 返回 调用 to_string（to字符串）
                         }}</span>                                                   // 当前代码块结束
                         <span class="badge">{move || match status.get() {           // span 元素标签开始
@@ -2960,7 +2960,7 @@ fn App() -> impl IntoView {                                                     
                 >                                                                   // 语句：>
                     {move || match status.get() {                                   // 调用 {move || match status.get（获取）
                         Some(s) if s.simulated => "模拟模式".to_string(),               // 构造 Some 值
-                        Some(_) => "真机已连接".to_string(),                             // 构造 Some 值
+                        Some(_) => "设备已连接".to_string(),                             // 构造 Some 值
                         None => "连接中…".to_string(),                                 // 分支 None 返回 调用 to_string（to字符串）
                     }}                                                              // 当前代码块结束
                 </span>                                                             // 结束 span 元素标签
