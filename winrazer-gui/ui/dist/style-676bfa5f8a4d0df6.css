@@ -19,7 +19,7 @@
 
 html, body {                                                                                  /* 样式声明：html, body { */
   overflow-x: hidden;                                                                         /* 水平溢出处理：隐藏 */
-  /* Thin, arrowless vertical scrollbar blended into the main background. */                   Thin arrowless vertical scrollbar blended 到 main 背景
+/* 细且无箭头的纵向滚动条，与主背景融合 */
   scrollbar-width: thin;                                                                      /* 滚动条宽度：细滚动条 */
   scrollbar-color: #2c322a var(--bg);                                                         /* 滚动条颜色：#2c322a var(--bg) */
 }                                                                                             /* 当前样式规则结束 */
@@ -92,7 +92,7 @@ body {                                                                          
 .v.amber { color: var(--amber); }                                                             /* 选择器 .v.amber */
 
 .hero { display: flex; align-items: center; gap: 18px; margin-bottom: 6px; }                  /* 选择器 .hero */
-/* Synapse 4 battery indicator (official 20x20 SVG + stepped SMIL charge animation) */         雷云 4 电量 indicator (官方 20x20 SVG + stepped SMIL charge animation)
+/* 雷云 4 电量指示（官方 20x20 SVG + 分段 SMIL 充电动画） */
 .tab-battery { margin-left: auto; flex: none; display: flex; align-items: center; padding-left: 4px; }  /* 选择器 .tab-battery */
 .battery-badge { display: flex; align-items: center; gap: 5px; color: #ccc; flex: none; }     /* 选择器 .battery-badge */
 .battery-icon { width: 20px; height: 20px; display: block; flex: none; }                      /* 选择器 .battery-icon */
@@ -181,7 +181,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }                
 
 .section-note { color: var(--muted); font-size: 12px; margin: -6px 0 14px; }                  /* 选择器 .section-note */
 
-/* Synapse-style sensitivity / DPI panel */                                                    雷云风格 灵敏度 / DPI panel
+/* 雷云风格灵敏度 / DPI 面板 */
 .dpi-layout {                                                                                 /* 选择器 .dpi-layout */
   display: grid;                                                                              /* 布局显示方式：网格布局 */
   grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);                                /* 网格列定义：minmax(0, 1.65fr) minmax(260px, 1fr) */
@@ -192,7 +192,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }                
   .dpi-layout { grid-template-columns: 1fr; }                                                 /* 选择器 .dpi-layout */
 }                                                                                             /* 当前样式规则结束 */
 
-/* Standalone DPI / polling pages: fixed 450px width, no horizontal scrollbar */               Standalone DPI / 轮询 pages 固定 450px 宽度 无 horizontal scrollbar
+/* 独立 DPI / 轮询率页面：固定 450px 宽度，无横向滚动条 */
 .page-wrap { width: 450px; max-width: none; margin: 0 auto; }                                 /* 选择器 .page-wrap */
 .dpi-solo { display: flex; flex-direction: column; gap: 16px; }                               /* 选择器 .dpi-solo */
 .page-wrap .poll-config { grid-template-columns: 1fr; }                                       /* 样式声明：.page-wrap .poll-config { grid-template-column */
@@ -283,7 +283,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }                
 .syn-action { width: 100%; margin-top: 12px; }                                                /* 选择器 .syn-action */
 .syn-note { color: #727a86; font-size: 11px; line-height: 1.5; margin: 12px 0 0; }            /* 选择器 .syn-note */
 
-/* Editable DPI number + steppers */                                                           Editable DPI 编号 + steppers
+/* 可编辑 DPI 数字与上下微调按钮 */
 .dpi-number-edit { display: inline-flex; align-items: center; gap: 4px; }                     /* 选择器 .dpi-number-edit */
 .dpi-value {                                                                                  /* 选择器 .dpi-value */
   font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;                      /* 字号：15px; font-weight: 700; font-variant */
@@ -332,7 +332,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }                
 .axis-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; }                    /* 选择器 .axis-dot */
 .dpi-row.active .dpi-axis-label { color: var(--green); }                                      /* 样式声明：.dpi-row.active .dpi-axis-label { color: var(- */
 
-/* Merged polling + smart-polling panel: all rates / master switch / config */                 Merged 轮询 + 智能轮询 panel 全部 rates / 主 开关 / config
+/* 合并轮询 + 智能轮询面板：全挡轮询率 / 总开关 / 配置 */
 .poll-merge { display: flex; flex-direction: column; gap: 16px; }                             /* 选择器 .poll-merge */
 .poll-hint { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 8px; }      /* 选择器 .poll-hint */
 .poll-meta {                                                                                  /* 选择器 .poll-meta */
@@ -361,7 +361,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }                
 }                                                                                             /* 当前样式规则结束 */
 .poll-off-note { color: var(--muted); font-size: 13px; text-align: center; padding: 22px; }   /* 选择器 .poll-off-note */
 
-/* Synapse-style overview page: two compact cards per row */                                   雷云风格 overview page two compact cards per 行
+/* 雷云风格概述页：每行两个紧凑卡片 */
 .ov-layout { display: flex; flex-direction: column; gap: 12px; }                              /* 选择器 .ov-layout */
 .ov-device { display: flex; align-items: center; justify-content: space-between; gap: 12px; }  /* 选择器 .ov-device */
 .ov-device .syn-title { font-size: 18px; margin-bottom: 4px; }                                /* 样式声明：.ov-device .syn-title { font-size: 18px; margi */
@@ -397,7 +397,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }                
 }                                                                                             /* 当前样式规则结束 */
 @media (max-width: 760px) { .ov-device { flex-direction: row; } }                             /* CSS 规则声明：@media (max-width: 760px) { .ov-device { fle */
 
-/* Modal dialogs for smart-polling config and the game file picker */                          Modal dialogs 为 智能轮询 config 并 game 文件 picker
+/* 智能轮询配置与游戏文件选择弹窗 */
 .modal-backdrop {                                                                             /* 选择器 .modal-backdrop */
   position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;                 /* 定位方式：fixed; inset: 0; z-index: 50; displa */
   background: rgba(0, 0, 0, .66); padding: 16px;                                              /* 背景：rgba(0, 0, 0, .66); padding: 16px */
@@ -452,7 +452,7 @@ input[type="range"] { width: 100%; accent-color: var(--green); }                
 .manual-add .rate-grid-all { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }    /* 样式声明：.manual-add .rate-grid-all { grid-template-col */
 .manual-add .rate-grid-all .chip { padding: 7px 2px; font-size: 12px; white-space: nowrap; }  /* 样式声明：.manual-add .rate-grid-all .chip { padding: 7p */
 
-/* ---------- Custom keys (Synapse-style) ---------- */                                        ---------- Custom 按键 (雷云风格) ----------
+/* ---------- 自定义按键（雷云风格）---------- */
 .custom-page { display: flex; flex-direction: column; gap: 16px; }                            /* 选择器 .custom-page */
 .custom-page .syn-card { padding: 16px 18px; }                                                /* 样式声明：.custom-page .syn-card { padding: 16px 18px; } */
 .key-mode-switch {                                                                            /* 选择器 .key-mode-switch */

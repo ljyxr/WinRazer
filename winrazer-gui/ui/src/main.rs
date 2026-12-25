@@ -768,7 +768,7 @@ fn PollingPanel(                                                                
             <div class="smart-master">                                              // div 元素标签开始
                 <div>                                                               // div 元素标签开始
                     <div class="syn-title">"智能轮询"</div>                             // div 元素标签开始
-                    <div class="syn-sub">"开启时：空闲用上方轮询率并固定显示设置值，游戏用下方规则；关闭时：始终使用上方轮询率。"</div>  // div 元素标签开始
+                    <div class="syn-sub">"开启时：空闲用上方轮询率，游戏用下方规则；关闭时始终使用上方轮询率。"</div>  // div 元素标签开始
                 </div>                                                              // 结束 div 元素标签
                 <div class="master-actions">                                        // div 元素标签开始
                     <button class="btn cfg-btn" on:click=move |ev| {                // button 元素标签开始
@@ -784,8 +784,6 @@ fn PollingPanel(                                                                
             <Show when=move || enabled.get() fallback=|| view! {                    // Show 元素标签开始
                 <div class="poll-state-note">"智能轮询已关闭，设备保持上方选择的轮询率。"</div>          // div 元素标签开始
             }>                                                                      // 当前代码块结束
-            <div class="poll-state-note">"已开启：空闲使用上方设置值，游戏使用下方规则；点“配置”仅编辑扫描与防抖。"</div>  // div 元素标签开始
-
             <div class="syn-card game-rules-card">                                  // div 元素标签开始
                 <div class="syn-title">"游戏规则" <span class="poll-hint">"首个匹配生效"</span></div>  // div 元素标签开始
                 <div>                                                               // div 元素标签开始
