@@ -81,12 +81,74 @@ fn copy_utf16(src: &str, dst: &mut [u16]) {                       // 将 UTF-8 �
     }                                                             // 循环结束
 }                                                                 // copy_utf16 结束
 
-/// Show a low-battery balloon above the taskbar tray icon.        // 在任务栏托盘图标上方弹出低电量提醒
-/// Safe to call from any thread; silently no-ops under `--no-tray` // 可从任意线程调用；`--no-tray` 模式下无托盘窗口时静默跳过
-/// or when the tray icon has not been created yet.                // 或托盘尚未创建时静默跳过
-pub fn show_low_battery_balloon(title: &str, body: &str) {        // 弹出低电量气泡提醒
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+fn escape_xml(input: &str) -> String {                            // 转义 Toast XML 文本中的特殊字符
+    let mut out = String::with_capacity(input.len());             // 预分配输出缓冲区
+    for ch in input.chars() {                                     // 逐字符扫描
+        match ch {                                                // 按字符分支转义
+            '&' => out.push_str("&amp;"),                         // 与号
+            '<' => out.push_str("&lt;"),                          // 小于号
+            '>' => out.push_str("&gt;"),                          // 大于号
+            '"' => out.push_str("&quot;"),                        // 双引号
+            '\'' => out.push_str("&apos;"),                       // 单引号
+            _ => out.push(ch),                                    // 其余原样保留
+        }                                                         // 分支结束
+    }                                                             // 循环结束
+    out                                                           // 返回转义后的文本
+}                                                                 // escape_xml 结束
+
+/// Show a modern Windows 10/11 taskbar toast notification.        // 弹出 Windows 10/11 现代任务栏通知
+/// Windows 11 silently discards legacy Shell_NotifyIconW NIF_INFO // Windows 11 会静默丢弃旧式 Shell_NotifyIconW 气泡，
+/// balloons (returns TRUE without creating any notification), so  // 虽返回成功却不产生任何通知，因此改用 WinRT Toast，
+/// WinRT toast is the reliable path for the taskbar alert.        // 这是任务栏提醒的可靠通道。
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+fn show_winrt_toast(title: &str, body: &str) -> bool {            // 发送原生 Toast 通知
+    use windows_toast::{                                          // 引入 windows 0.58 WinRT 绑定
+        core::HSTRING,                                            // WinRT 字符串类型
+        Data::Xml::Dom::XmlDocument,                              // XML 文档类型
+        UI::Notifications::{ToastNotification, ToastNotificationManager}, // Toast 通知类型
+        Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED}, // COM 初始化
+    };                                                            // 引入结束
+
+    // Toast activation requires COM to be initialized on the calling thread. // Toast 激活要求当前线程已初始化 COM
+    let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }; // 初始化多线程套间
+    let com_owned = hr.is_ok();                                   // 仅当本线程首次初始化时才需要反初始化
+    let result = (|| -> windows_toast::core::Result<()> {         // 在闭包内执行 WinRT 调用
+        let xml = format!(                                        // 构造标准 ToastText02 模板 XML
+            "<toast scenario=\"reminder\"><visual><binding template=\"ToastText02\">\
+             <text id=\"1\">{}</text><text id=\"2\">{}</text>\
+             </binding></visual></toast>",                        // 模板结束
+            escape_xml(title),                                    // 转义标题
+            escape_xml(body),                                     // 转义正文
+        );                                                        // XML 构造结束
+        let doc = XmlDocument::new()?;                            // 创建空 XML 文档
+        doc.LoadXml(&HSTRING::from(&xml))?;                       // 载入 Toast XML
+        let toast = ToastNotification::CreateToastNotification(&doc)?; // 构造 Toast 通知对象
+        let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from("WinRazer"))?; // 绑定 WinRazer 应用标识
+        notifier.Show(&toast)                                     // 弹出任务栏通知
+    })();                                                         // 闭包执行结束
+    if com_owned {                                                // 若由本函数初始化 COM
+        unsafe { CoUninitialize() };                              // 对称释放 COM 套间
+    }                                                             // 释放结束
+    match result {                                                // 处理发送结果
+        Ok(()) => true,                                           // Toast 发送成功
+        Err(e) => {                                               // 发送失败
+            log::warn!("WinRT toast notification failed: {e}");   // 记录错误便于排查
+            false                                                 // 交由调用方回退到旧式气泡
+        }                                                         // 失败分支结束
+    }                                                             // 匹配结束
+}                                                                 // show_winrt_toast 结束
+
+/// Show a low-battery alert on the taskbar.                       // 在任务栏弹出低电量提醒
+/// Prefers modern WinRT toast (Windows 10/11) and falls back to   // 优先使用现代 WinRT Toast（Win10/11），
+/// legacy Shell_NotifyIconW balloon on older systems.             // 老系统回退到旧式托盘气泡
+pub fn show_low_battery_balloon(title: &str, body: &str) {        // 弹出低电量提醒
     #[cfg(windows)]                                               // 仅 Windows 平台执行
     {
+        if show_winrt_toast(title, body) {                        // 先尝试现代 Toast 通知
+            log::info!("Low-battery taskbar toast shown: true ({body})"); // 记录成功日志
+            return;                                               // 成功则直接返回，避免重复弹窗
+        }                                                         // 失败则继续旧式气泡兜底
         let class: Vec<u16> = "tray_icon_app\0".encode_utf16().collect(); // tray-icon 创建的隐藏窗口类名
         let hwnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) }; // 查找该窗口句柄
         if hwnd == 0 {                                            // 未找到（如 --no-tray）
