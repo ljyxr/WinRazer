@@ -381,6 +381,7 @@ async fn put_settings(                                                          
     State(state): State<Arc<AppState>>,                                             // 调用 State（状态）
     Json(dto): Json<SettingsDto>,                                                   // 构造 JSON 响应体
 ) -> Json<ApiResult<Empty>> {                                                       // 参数/表达式列表结束
+    let _guard = state.write_lock.lock().unwrap();                                  // 与智能轮询后台线程串行，避免配置与 HID 写入交错
     let mut cfg = state.config.lock().unwrap();                                     // 声明可变变量 cfg（编译配置）：取出内部值（失败会 panic）
     cfg.theme = parse_theme(&dto.theme);                                            // 设置该对象的 theme 为 调用 parse_theme（解析theme）
     cfg.start_with_windows = dto.start_with_windows;                                // 设置该对象的 start_with_windows 为 dto.start_with_windows
@@ -427,6 +428,7 @@ async fn put_smart_poll_tuning(                                                 
     State(state): State<Arc<AppState>>,                                             // 调用 State（状态）
     Json(dto): Json<SmartPollTuningDto>,                                            // 构造 JSON 响应体
 ) -> Json<ApiResult<Empty>> {                                                       // 参数/表达式列表结束
+    let _guard = state.write_lock.lock().unwrap();                                  // 与智能轮询后台线程串行，避免配置与 HID 写入交错
     let mut cfg = state.config.lock().unwrap();                                     // 声明可变变量 cfg（编译配置）：取出内部值（失败会 panic）
     let sp = &mut cfg.smart_polling;                                                // 声明 sp（sp）：&mut cfg.smart_polling
     sp.scan_interval_ms = dto.scan_interval_ms.clamp(100, 10_000);                  // 设置该对象的 scan_interval_ms 为 调用 clamp（clamp）
@@ -447,6 +449,7 @@ async fn put_game_rules(                                                        
     State(state): State<Arc<AppState>>,                                             // 调用 State（状态）
     Json(dto): Json<GameRulesDto>,                                                  // 构造 JSON 响应体
 ) -> Json<ApiResult<Empty>> {                                                       // 参数/表达式列表结束
+    let _guard = state.write_lock.lock().unwrap();                                  // 与智能轮询后台线程串行，避免规则与 HID 写入交错
     let mut cfg = state.config.lock().unwrap();                                     // 声明可变变量 cfg（编译配置）：取出内部值（失败会 panic）
     cfg.smart_polling.games = dto.games.into_iter().map(|g| GameRule {              // 调用 cfg.smart_polling.games = dto.games.（intoiter）
         process: g.process,                                                         // 语句：process: g.process,
@@ -467,6 +470,7 @@ async fn put_smart_poll_enabled(                                                
     State(state): State<Arc<AppState>>,                                             // 调用 State（状态）
     Json(dto): Json<SmartPollEnabledDto>,                                           // 构造 JSON 响应体
 ) -> Json<ApiResult<Empty>> {                                                       // 参数/表达式列表结束
+    let _guard = state.write_lock.lock().unwrap();                                  // 与智能轮询后台线程串行，避免开关与 HID 写入交错
     let mut cfg = state.config.lock().unwrap();                                     // 声明可变变量 cfg（编译配置）：取出内部值（失败会 panic）
     cfg.smart_polling.enabled = dto.enabled;                                        // 语句：cfg.smart_polling.enabled = dto.enabled;
     if let Err(e) = cfg.save() {                                                    // 若 cfg.save() 失败，取出错误 e
@@ -1294,14 +1298,35 @@ fn spawn_smart_thread(state: Arc<AppState>) {                                   
                     }                                                               // 当前代码块结束
                 };                                                                  // 当前代码块结束
                 if let Some(winrazer::smart_poll::EngineAction::SetRate(hz)) = action {  // 模式匹配 Some(winrazer::smart_poll::EngineAction::SetRate(h
-                    let mut ctrl = state.controller.lock().unwrap();                // 声明可变变量 ctrl（ctrl）：取出内部值（失败会 panic）
-                    if ctrl.polling_hz() != hz {                                    // 若 ctrl.polling_hz() != hz 成立
-                        if let Err(e) = ctrl.set_polling_hz(hz) {                   // 若 ctrl.set_polling_hz(hz) 失败，取出错误 e
-                            // Engine keeps an Idle state that re-asserts the       // 引擎 保持 空闲 状态 该 re-asserts
-                            // configured rate on the next scan; nothing lost.      // configured 轮询率 在 下一 scan 无 lost.
-                            log::warn!("smart polling failed to set {hz} Hz: {e:?}");  // 调用 log::warn!（log::warn!）
-                        }                                                           // 当前代码块结束
-                    }                                                               // 当前代码块结束
+                    let mut ok = true;                                              // 记录本次写入是否成功并回读确认
+                    {                                                               // 限定控制器锁作用域
+                        let mut ctrl = state.controller.lock().unwrap();            // 声明可变变量 ctrl（ctrl）：取出内部值（失败会 panic）
+                        if ctrl.polling_hz() != hz {                                // 硬件当前速率与目标不同才写入
+                            match ctrl.set_polling_hz(hz) {                         // 写入并回读确认
+                                Ok(applied) if applied == hz => {}                  // 写入成功且硬件确认一致
+                                Ok(applied) => {                                    // 硬件回读与目标不一致
+                                    log::warn!("smart polling set {hz} Hz but device reported {applied} Hz"); // 记录偏差
+                                    ok = false;                                     // 标记为失败以触发重试
+                                }                                                   // 回读偏差结束
+                                Err(e) => {                                         // HID 写入失败（如 BUSY）
+                                    log::warn!("smart polling failed to set {hz} Hz: {e:?}"); // 记录错误
+                                    ok = false;                                     // 标记为失败以触发重试
+                                }                                                   // 写入错误结束
+                            }                                                       // match 结束
+                            if !ok {                                                // 首次写入未成功
+                                // USB BUSY is common right after a game exits;     // 游戏退出瞬间 HID 常短暂 BUSY
+                                // one short-delayed retry avoids waiting a full    // 短间隔补写一次，避免恢复拖延一个扫描周期
+                                // scan interval to restore the idle rate.          // 以上，尽快退回空闲速率
+                                std::thread::sleep(std::time::Duration::from_millis(150)); // 等待 150ms 让总线空闲
+                                match ctrl.set_polling_hz(hz) {                     // 补写一次
+                                    Ok(applied) if applied == hz => ok = true,      // 补写成功并确认
+                                    Ok(applied) => log::warn!("smart polling retry {hz} Hz reported {applied} Hz"), // 回读仍不符
+                                    Err(e) => log::warn!("smart polling retry {hz} Hz failed: {e:?}"), // 补写仍失败
+                                }                                                   // 补写结果结束
+                            }                                                       // 重试判断结束
+                        }                                                           // 速率差异判断结束
+                    }                                                               // 控制器锁释放
+                    state.engine.lock().unwrap().note_restore_result(ok);           // 反馈结果：失败则清除自愈冷却
                 }                                                                   // 当前代码块结束
             }                                                                       // 当前代码块结束
         })                                                                          // 当前代码块结束
@@ -1522,10 +1547,27 @@ async fn run_server(                                                            
     // target so game exit restores it rather than a stale idle_hz.                 // target 因此 game exit 恢复 它 rather than 过期 idle_hz.
     let hw_hz = controller.polling_hz();                                            // 声明 hw_hz（hwHz 轮询率）：调用 polling_hz（pollingHz 轮询率）
     let profile_hz = config.profile_for(serial.as_deref().unwrap_or("")).polling_hz;  // 声明 profile_hz（配置档案Hz 轮询率）：调用 profile_for（配置档案for）
-    if config.smart_polling.enabled                                                 // 若 config.smart_polling.enabled 成立
-        && hw_hz > 0                                                                // 语句：&& hw_hz > 0
-        && hw_hz == profile_hz                                                      // 语句：&& hw_hz == profile_hz
-        && config.smart_polling.idle_hz != hw_hz                                    // 语句：&& config.smart_polling.idle_hz != hw_hz
+    // Guard against mistaking a gaming-state hardware rate for the user's idle    // 防止把游戏态瞬时速率误判为用户空闲基准
+    // baseline when WinRazer starts while a game is running: only sync idle_hz    // 仅当硬件速率不是任何游戏规则速率、且当前没有命中游戏时才允许同步
+    // from hardware if no game rule uses this rate and no configured game runs.
+    let sp_init = config.smart_polling.clone();                                     // 复制启动时配置，避免后续修改 config 时借用冲突
+    let hw_is_game_rate = sp_init.games.iter().any(|g| g.polling_hz == hw_hz);      // 判断硬件速率是否为某条游戏规则的目标
+    let fg_init = if sp_init.foreground_only {                                      // 前台限定模式才查询前台进程
+        Some(winrazer::smart_poll::foreground_process_name().to_lowercase())        // 取前台进程名并转小写
+    } else {                                                                        // 非前台限定
+        None                                                                        // 不传前台参数
+    };                                                                              // 前台判断结束
+    let game_running_at_start = winrazer::smart_poll::find_matching_game(            // 检查启动时是否有已配置游戏在运行
+        &sp_init.games,                                                             // 规则列表
+        &winrazer::smart_poll::running_process_names(),                             // 当前进程名列表
+        fg_init.as_deref(),                                                         // 可选前台进程名
+    ).is_some();                                                                    // 是否命中
+    if sp_init.enabled                                                              // 若智能轮询启用
+        && hw_hz > 0                                                                // 且硬件速率有效
+        && hw_hz == profile_hz                                                      // 且与档案基准一致
+        && sp_init.idle_hz != hw_hz                                                 // 且与配置空闲速率不同
+        && !hw_is_game_rate                                                         // 且不是游戏规则速率
+        && !game_running_at_start                                                   // 且当前没有游戏运行
     {                                                                               // 语句：{
         log::info!(                                                                 // 调用 log::info!（log::info!）
             "syncing smart-polling idle rate {} -> profile/device {} Hz",           // 字符串字面量条目

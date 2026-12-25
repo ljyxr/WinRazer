@@ -252,7 +252,7 @@ impl DeviceConfigStore {                                          // 缓存构�
         let sp = &cfg.smart_polling;                              // 借用智能轮询配置
         let mappings = cfg.buttons.clone();                       // 克隆按键配置
         let polling = if runtime.polling_hz > 0 {                 // 有效硬件轮询率
-            runtime.polling_hz                                    // 采用硬件值
+            baseline_polling_hz(runtime, cfg)                     // 采用空闲基准，避免游戏态瞬时速率污染档案
         } else {                                                  // 硬件值为 0
             base.polling_hz                                       // 回退全局默认
         };                                                        // 轮询率确定
@@ -376,10 +376,11 @@ impl DeviceConfigStore {                                          // 缓存构�
                 enable: !single_stage,                            // 等级开关
                 count: if single_stage { 1 } else { 5 },          // 硬件档位数
             };                                                    // DPI 更新结束
-            if runtime.polling_hz > 0 {                           // 有效轮询率
-                p.polling_rate = runtime.polling_hz;              // 更新有线轮询率
-                p.polling_rate_wireless = runtime.polling_hz;     // 更新无线轮询率
-            }                                                     // 轮询率判断结束
+            let base_hz = baseline_polling_hz(runtime, cfg);      // 取空闲基准速率，避免游戏态瞬时值污染档案
+            if base_hz > 0 {                                      // 有效基准速率
+                p.polling_rate = base_hz;                         // 更新有线轮询率（空闲基准）
+                p.polling_rate_wireless = base_hz;                // 更新无线轮询率（空闲基准）
+            }                                                     // 基准速率判断结束
             p.brightness = runtime.brightness;                    // 同步亮度
         }                                                         // 档案更新结束
         let changed = serde_json::to_string(self).unwrap_or_default() != before; // 比较前后快照
@@ -419,10 +420,11 @@ impl DeviceConfigStore {                                          // 缓存构�
                 mappings: cfg.buttons.standard.clone(),           // 标准层映射
                 hash: hash.clone(),                               // 新指纹
             };                                                    // appEngine 结束
-            if runtime.polling_hz > 0 {                           // 有效轮询率
-                p.polling_rate = runtime.polling_hz;              // 同步有线轮询率
-                p.polling_rate_wireless = runtime.polling_hz;     // 同步无线轮询率
-            }                                                     // 判断结束
+            let base_hz = baseline_polling_hz(runtime, cfg);      // 取空闲基准速率，避免游戏态瞬时值污染档案
+            if base_hz > 0 {                                      // 有效基准速率
+                p.polling_rate = base_hz;                         // 同步有线轮询率（空闲基准）
+                p.polling_rate_wireless = base_hz;                // 同步无线轮询率（空闲基准）
+            }                                                     // 基准速率判断结束
         }                                                         // 激活档案更新结束
         let active_name = cfg                                     // 计算应激活的档案名
             .active_profile                                       // 全局激活档案映射
@@ -463,6 +465,21 @@ impl DeviceConfigStore {                                          // 缓存构�
         out                                                       // 返回还原后的配置
     }                                                             // to_config 结束
 }                                                                 // impl DeviceConfigStore 结束
+
+/// Resolve the idle/baseline polling rate persisted into the device cache.        // 计算写入设备缓存的空闲基准轮询率
+/// While smart polling is active, a live hardware rate that matches a game rule    // 智能轮询启用时，若硬件瞬时速率命中某条游戏规则且不同于空闲速率，
+/// (and differs from `idle_hz`) is a transient gaming rate, NOT the user's         // 说明当前处于游戏态，绝不能把它当成用户设定的空闲基准写回档案，
+/// baseline; overwriting the profile with it would corrupt game-exit restore.      // 否则重启后会把游戏速率误判为空闲目标，导致游戏退出退不回原速率
+fn baseline_polling_hz(runtime: &DeviceRuntime, cfg: &Config) -> u32 {             // 入参为硬件运行时快照与全局配置
+    let sp = &cfg.smart_polling;                                                   // 借用智能轮询配置
+    let hw = runtime.polling_hz;                                                   // 取出硬件当前速率
+    if sp.enabled && hw > 0 && hw != sp.idle_hz && sp.idle_hz > 0 {                // 启用且硬件速率偏离空闲目标
+        if sp.games.iter().any(|g| g.polling_hz == hw) {                           // 该速率是某条游戏规则的目标速率
+            return sp.idle_hz;                                                     // 仍返回权威空闲速率，忽略瞬时游戏速率
+        }                                                                          // 规则判断结束
+    }                                                                              // 游戏态判断结束
+    if hw > 0 { hw } else { sp.idle_hz }                                           // 非游戏态以硬件为准，硬件未知时用空闲速率
+}                                                                                  // baseline_polling_hz 结束
 
 fn config_hash(cfg: &Config) -> String {                          // 计算按键+智能轮询配置的变更指纹
     let payload = serde_json::to_string(&(&cfg.buttons, &cfg.smart_polling)).unwrap_or_default(); // 序列化参与指纹的字段
@@ -826,7 +843,8 @@ mod tests {                                                       // 设备存�
 
     #[test]                                                       // 测试：从硬件构建缓存并同步运行时
     fn build_and_sync_runtime() {                                 // 验证构建字段与变更检测
-        let cfg = Config::default();                              // 默认配置
+        let mut cfg = Config::default();                          // 默认配置
+        cfg.smart_polling.enabled = false;                        // 关闭智能轮询，验证非游戏态以硬件为准
         let rt = DeviceRuntime {                                  // 构造模拟硬件快照
             product_name: "Test Mouse".into(),                    // 名称
             product_id: 0x00C1,                                   // PID
@@ -881,5 +899,39 @@ mod tests {                                                       // 设备存�
         let on = DeviceConfigStore::build(&rt, "Test Mouse", &cfg_on, &cid); // 重新构建
         assert!(on.active().unwrap().dpi_stages.enable);          // 断言等级开启
         assert_eq!(on.active().unwrap().dpi_stages.count, 5);     // 断言 count=5
+    }                                                             // 用例结束
+
+    #[test]                                                       // 测试：游戏态瞬时速率不污染档案基准
+    fn gaming_rate_does_not_pollute_baseline() {                   // 回归测试：防止退出游戏退不回空闲速率
+        let mut cfg = Config::default();                          // 默认配置
+        cfg.smart_polling.enabled = true;                         // 启用智能轮询
+        cfg.smart_polling.idle_hz = 1000;                         // 空闲 1000 Hz
+        cfg.smart_polling.games.push(GameRule {                   // 添加 4000 Hz 游戏规则
+            process: "Overwatch".into(),                          // 进程名
+            label: None,                                          // 无标签
+            polling_hz: 4000,                                     // 游戏速率 4000 Hz
+        });                                                       // 规则结束
+        let rt = DeviceRuntime {                                  // 游戏态硬件快照
+            product_name: "Test Mouse".into(),                    // 名称
+            product_id: 0x00C1,                                   // PID
+            firmware: "1.0".into(),                               // 固件
+            serial: Some("PM123".into()),                         // 序列号
+            polling_hz: 4000,                                     // 游戏态瞬时 4000 Hz
+            dpi_stages: vec![1532; 5],                            // 五档 DPI
+            dpi_y_stages: vec![],                                 // 无独立 Y
+            active_dpi_stage: 0,                                  // 生效首档
+            brightness: 0,                                        // 亮度
+            battery_percent: 90,                                  // 电量
+        };                                                        // 快照结束
+        let cid = container_id(rt.product_id, rt.serial.as_deref()); // 计算容器 GUID
+        let mut store = DeviceConfigStore::build(&rt, "Test Mouse", &cfg, &cid); // 构建缓存
+        assert_eq!(store.active().unwrap().polling_rate, 1000);   // 断言基准仍是空闲 1000，未被 4000 污染
+        store.sync_runtime(&rt, &cfg);                            // 同步游戏态运行时
+        assert_eq!(store.active().unwrap().polling_rate, 1000);   // 断言同步后仍为 1000
+        store.apply_config(&cfg, &rt);                            // 应用全局配置
+        assert_eq!(store.active().unwrap().polling_rate, 1000);   // 断言应用后仍为 1000
+        let rt_idle = DeviceRuntime { polling_hz: 1000, ..rt.clone() }; // 游戏退出后硬件回到 1000
+        store.sync_runtime(&rt_idle, &cfg);                       // 同步空闲态运行时
+        assert_eq!(store.active().unwrap().polling_rate, 1000);   // 断言档案基准稳定为 1000
     }                                                             // 用例结束
 }                                                                 // 测试模块结束

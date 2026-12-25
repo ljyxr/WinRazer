@@ -210,7 +210,7 @@ impl SmartPollingEngine {                                         // 引擎核�
                     // overwrote the rate, re-assert the configured idle rate    // 则重新下发配置的空闲速率
                     // (throttled so an unsupported rate cannot spam HID writes). // 带 3 秒冷却，避免不支持的速率反复刷写
                     if mouse_rate > 0 && mouse_rate != idle_target { // 硬件速率偏离空闲目标
-                        let due = self.last_restore_attempt.map_or(true, |t| t.elapsed() >= Duration::from_secs(3)); // 冷却 3 秒
+                        let due = self.last_restore_attempt.map_or(true, |t| t.elapsed() >= Duration::from_secs(1)); // 冷却 1 秒，尽快恢复
                         if due {                                  // 冷却已过
                             self.last_restore_attempt = Some(Instant::now()); // 记录本次尝试
                             return EngineAction::SetRate(idle_target); // 重新下发空闲速率
@@ -250,6 +250,15 @@ impl SmartPollingEngine {                                         // 引擎核�
         self.state_flag.store(self.restore_rate as u64, Ordering::Relaxed); // 发布速率
         EngineAction::SetRate(self.restore_rate)                  // 下发到硬件
     }                                                             // force_idle 结束
+
+    /// Feed back the outcome of a `SetRate` HID write. On failure, clear the      // 反馈 SetRate HID 写入结果
+    /// self-heal cooldown so the very next scan retries immediately instead of    // 失败时清除自愈冷却，让下一次扫描立刻重试，
+    /// waiting for the throttle window (e.g. after a transient USB BUSY).         // 避免瞬态 USB BUSY 导致恢复拖延
+    pub fn note_restore_result(&mut self, ok: bool) {              // 入参 ok 表示写入并回读确认是否成功
+        if !ok {                                                  // 写入失败
+            self.last_restore_attempt = None;                     // 清除冷却时间戳，允许立即重试
+        }                                                         // 失败分支结束
+    }                                                             // note_restore_result 结束
 }                                                                 // impl SmartPollingEngine 结束
 
 /// Normalize a process name for matching: case-insensitive and `.exe`-agnostic. // 归一化进程名：忽略大小写并去掉 .exe 后缀
@@ -265,7 +274,7 @@ fn normalize_process(s: &str) -> String {                         // 纯字符�
 /// Match a game rule against running process names. Glob semantics: a pattern  // 将游戏规则与运行进程名匹配
 /// containing '*' matches substring/wildcard; otherwise exact (case-insensitive, // 含 * 按通配符匹配，否则精确匹配（忽略大小写与 .exe）
 /// ignoring a trailing `.exe` on either side).
-fn find_matching_game(                                            // 按规则顺序返回首个命中的规则下标
+pub fn find_matching_game(                                        // 按规则顺序返回首个命中的规则下标（供服务端启动同步防误判）
     games: &[GameRule],                                           // 规则列表（按优先级排列）
     running: &[String],                                           // 正在运行的进程名列表
     foreground: Option<&str>,                                     // 可选的前台进程名（前台限定模式）
@@ -432,5 +441,24 @@ mod tests {                                                       // 智能轮�
         engine.set_config(updated);                               // 热更新配置
         assert_eq!(engine.restore_rate, 2000);                    // 断言恢复速率同步
         assert_eq!(engine.state(), SmartPollState::Idle { rate: 2000 }); // 断言状态同步
+    }                                                             // 用例结束
+
+    #[test]                                                       // 测试：恢复写入失败后自愈立即重试
+    fn failed_restore_retries_immediately() {                     // 回归测试：USB BUSY 后不等待冷却窗口
+        let mut cfg = SmartPollingConfig::default();              // 取默认配置
+        cfg.enabled = true;                                       // 启用
+        cfg.idle_hz = 1000;                                       // 空闲 1000 Hz
+        cfg.games = vec![GameRule {                               // 构造一条永不运行的测试规则
+            process: "__test_restore_retry_game__.exe".into(),    // 进程名
+            label: None,                                          // 无标签
+            polling_hz: 4000,                                     // 游戏速率 4000 Hz
+        }];                                                       // 规则结束
+        let mut engine = SmartPollingEngine::new(cfg);            // 构造引擎
+        assert_eq!(engine.tick(4000), EngineAction::SetRate(1000)); // 首次自愈下发 1000
+        assert_eq!(engine.tick(4000), EngineAction::None);        // 冷却期内不重复写
+        engine.note_restore_result(false);                        // 反馈 HID 写入失败
+        assert_eq!(engine.tick(4000), EngineAction::SetRate(1000)); // 立即重试
+        engine.note_restore_result(true);                         // 反馈写入成功
+        assert_eq!(engine.tick(4000), EngineAction::None);        // 成功进入冷却，不再刷写
     }                                                             // 用例结束
 }                                                                 // 测试模块结束
