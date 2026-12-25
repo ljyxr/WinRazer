@@ -114,11 +114,16 @@ pub fn discover() -> Result<(), BoxError> {                       // 枚举所�
         Ok(devices) => {                                          // 找到至少一个设备
             for d in devices {                                    // 逐个打印
                 let pid = d.pid;                                  // 取出 PID
-                println!(                                         // 输出 VID/PID/档案名/设备路径
+                let name = if d.product.is_empty() {              // 硬件未上报产品名时回退到 PID 表
+                    winrazer::protocol::devices::profile_for_pid(pid).name.to_string() // 查表得型号名
+                } else {                                          // 否则显示硬件自报的真实型号
+                    d.product.clone()                             // 复制产品字符串
+                };                                                // 名称确定
+                println!(                                         // 输出 VID/PID/型号名/设备路径
                     "  VID {:#06x} PID {:#06x}  {}  [{}]",        // 格式串
                     d.vid,                                        // VID
                     pid,                                          // PID
-                    winrazer::protocol::devices::profile_for_pid(pid).name, // 查表得型号名
+                    name,                                         // 硬件型号名（或 PID 表兜底）
                     d.path.to_string_lossy()                      // HID 路径（可能含非 UTF-8，做有损转换）
                 );                                                // 打印结束
             }                                                     // 循环结束

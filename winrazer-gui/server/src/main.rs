@@ -12,8 +12,11 @@ use base64::Engine;                                                             
 use clap::Parser;                                                                   // 引入 clap::Parser
 use serde::{Deserialize, Serialize};                                                // 引入 serde::{Deserialize, Serialize}
 use std::net::SocketAddr;                                                           // 引入 std::net::SocketAddr
+use std::os::windows::process::CommandExt;                                          // 引入 Windows 进程创建标志扩展（CREATE_NO_WINDOW）
 use std::path::PathBuf;                                                             // 引入 std::path::PathBuf
 use std::process::Command;                                                          // 引入 std::process::Command
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;                                          // Win32 CREATE_NO_WINDOW：子进程不创建控制台窗口
 use std::sync::{Arc, Mutex};                                                        // 引入 std::sync::{Arc, Mutex}
 use tower_http::cors::{Any, CorsLayer};                                             // 引入 tower_http::cors::{Any, CorsLayer}
 use winrazer::config::{ButtonBinding, ButtonConfig, Config, GameRule, LightingEffect, SmartPollingConfig, Theme};  // 引入 winrazer::config::{ButtonBinding, ButtonConfig, Config, GameRule, LightingEffect, SmartPollingConfig, Theme}
@@ -300,6 +303,13 @@ fn build_status(state: &AppState) -> DeviceStatus {                             
     let engine = state.engine.lock().unwrap();                                      // 声明 engine（engine）：取出内部值（失败会 panic）
     let cfg = state.config.lock().unwrap();                                         // 声明 cfg（编译配置）：取出内部值（失败会 panic）
     let (name, pid, fw, serial, battery, dpi, dpi_y, active, brightness) = ctrl.snapshot();  // 调用 let（let）
+    // 硬件 iProduct 只上报基础型号，联名/限定版名称来自雷云同步的 editionId；        // 合成完整型号名供界面显示
+    let display_name = match mouse_image::synced_edition_name(pid, name, serial) {   // 尝试读取雷云同步的限定版名称
+        Some(edition) if !edition.eq_ignore_ascii_case(name) && !name.contains(&edition) => { // 版本名与基础型号不同且未重复
+            format!("{name} · {edition}")                                           // 拼成 "基础型号 · 限定版名"
+        }                                                                           // 拼接分支结束
+        _ => name.to_string(),                                                      // 无版本信息时显示硬件基础型号
+    };                                                                              // 显示名确定
     let smart = engine.state();                                                     // 声明 smart（智能）：调用 state（状态）
     let rate2 = cfg.force_polling_rate2.unwrap_or(false);                           // 声明 rate2（rate2）：失败时退回 false
     let identical_stages = !dpi.is_empty()                                          // 声明 identical_stages（identicalstages）：判断是否为空
@@ -313,7 +323,7 @@ fn build_status(state: &AppState) -> DeviceStatus {                             
     DeviceStatus {                                                                  // 语句：DeviceStatus {
         connected: true,                                                            // 语句：connected: true,
         simulated: state.simulated,                                                 // 语句：simulated: state.simulated,
-        product_name: name.to_string(),                                             // 调用 product_name: name.to_string（to字符串）
+        product_name: display_name,                                                 // 显示含联名/限定版的完整型号名
         product_id: pid,                                                            // 语句：product_id: pid,
         firmware: fw.to_string(),                                                   // 调用 firmware: fw.to_string（to字符串）
         serial: serial.map(str::to_string),                                         // 调用 serial: serial.map（映射）
@@ -1176,6 +1186,7 @@ fn inspect_exe(path: PathBuf) -> Result<GameInfoDto, String> {                  
     let output = Command::new("powershell.exe")                                     // 声明 output（输出）：调用 Command::new（Command::new）
         .args(["-NoProfile", "-NonInteractive", "-Command", ICON_SCRIPT])           // 链式调用 args
         .env("GAME_EXE_PATH", &path)                                                // 链式调用 env
+        .creation_flags(CREATE_NO_WINDOW)                                           // 禁止弹出 PowerShell 命令行窗口
         .output()                                                                   // output：执行命令并捕获输出
         .map_err(|e| format!("无法读取图标: {e}"))?;                                      // map_err：映射错误并补充上下文
     let text = String::from_utf8_lossy(&output.stdout);                             // 声明 text（文本）：调用 String::from_utf8_lossy（String::fromutf8lossy）

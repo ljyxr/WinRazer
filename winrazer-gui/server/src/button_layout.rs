@@ -424,7 +424,8 @@ fn download_plugin_layout(product_id: u32, edition_id: Option<u32>) -> Option<Bu
 }                                                                 // download_plugin_layout 结束
 
 fn identity_for(pid: u16, product_name: &str, serial: Option<&str>) -> (Option<u32>, Option<u32>) { // 解析雷云 productId 与 editionId
-    let identity = serial.and_then(mouse_image::synapse_identity_from_logs); // 优先从雷云日志按序列号查精确身份
+    let identity = serial.and_then(mouse_image::synapse_identity_from_logs) // 优先从雷云日志按序列号查精确身份
+        .or_else(|| mouse_image::synced_identity_from_cache(pid, product_name)); // 日志缺失时从已同步缓存恢复联名版身份
     let product_id = identity.as_ref().map(|id| id.product_id).or_else(|| { // 日志缺失则查路由表
         let query = mouse_image::canonical_query(pid, product_name); // 归一化型号查询串
         mouse_image::synapse_route(&query).map(|(id, _)| id)      // 查型号到 productId 映射

@@ -24,8 +24,11 @@
 
 use serde::{Deserialize, Serialize};                                                // 引入 serde::{Deserialize, Serialize}
 use std::io::Cursor;                                                                // 引入 std::io::Cursor
+use std::os::windows::process::CommandExt;                                          // 引入 Windows 进程创建标志扩展（CREATE_NO_WINDOW）
 use std::path::{Path, PathBuf};                                                     // 引入 std::path::{Path, PathBuf}
 use std::process::Command;                                                          // 引入 std::process::Command
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;                                          // Win32 CREATE_NO_WINDOW：子进程不创建控制台窗口
 
 const API_BASE: &str = "https://api-p1.phoenix.razer.com/rest/v2/razerUs/products";  // 常量 API_BASE = "https://api-p1.phoenix.razer.com/rest/v2/ra
 const SYNAPSE_BASE: &str = "https://apps.razer.com/synapse/products";               // 常量 SYNAPSE_BASE = "https://apps.razer.com/synapse/products"
@@ -174,23 +177,12 @@ struct ProductImage {                                                           
 }                                                                                   // 当前代码块结束
 
 /// Normalize the HID product name into a catalog search term.                      // 归一化 HID 产品 名称 到 目录 搜索 词
-pub(crate) fn canonical_query(pid: u16, product_name: &str) -> String {             // 公开函数 canonical_query：canonical查询词
-    let lower = product_name.to_ascii_lowercase();                                  // 声明 lower（lower）：转为小写
-    // 0x00AF is shared by the Cobra Pro (wireless) and Basilisk V3 Pro;            // 0x00AF 是 共享 通过 Cobra Pro (wireless) 并 Basilisk V3 Pro
-    // disambiguate using the name the device reported.                             // 消歧 使用 名称 设备 上报的
-    if pid == 0x00AF && lower.contains("basilisk") {                                // 若 pid == 0x00AF && lower.contains("basilisk") 成立
-        return "Razer Basilisk V3 Pro".to_string();                                 // 提前返回：转为 String
-    }                                                                               // 当前代码块结束
-    let mut s = product_name                                                        // 声明可变变量 s（s）：产品名称
-        .replace("[SIMULATED]", "")                                                 // replace：替换 "[SIMULATED]" 为 ""
-        .replace("(wired)", "")                                                     // replace：替换 "(wired)" 为 ""
-        .replace("(wireless)", "")                                                  // replace：替换 "(wireless)" 为 ""
-        .replace("(dongle)", "")                                                    // replace：替换 "(dongle)" 为 ""
-        .replace("（有线）", "")                                                        // replace：替换 "（有线）" 为 ""
-        .replace("（无线）", "")                                                        // replace：替换 "（无线）" 为 ""
-        .replace("（接收器）", "");                                                      // replace：替换 "（接收器）" 为 ""
-    // Drop any remaining parenthetical suffix.                                     // 丢弃 任意 剩余的 括号 后缀
-    if let Some(pos) = s.find('(') {                                                // 若 s.find('(') 为 Some，取出 pos
+pub(crate) fn canonical_query(_pid: u16, product_name: &str) -> String {            // 公开函数 canonical_query：canonical查询词
+    // PID 现已在 devices::registry() 中唯一映射，运行时优先使用硬件自报的 iProduct
+    // 产品字符串，因此不再需要按 PID 手工覆盖型号名
+    let mut s = product_name.replace("[SIMULATED]", "");                            // 去掉模拟模式标记
+    // Drop any parenthetical suffix (wired / wireless / dongle / edition).          // 丢弃括号中的连接形态或版本后缀
+    if let Some(pos) = s.find(|c| c == '(' || c == '（' || c == '·') {              // 定位第一个左括号或限定版分隔符
         s.truncate(pos);                                                            // s 截断到 pos 长度
     }                                                                               // 当前代码块结束
     let s: String = s.split_whitespace().collect::<Vec<_>>().join(" ");             // 声明 s（String）：用 " " 拼接
@@ -279,6 +271,7 @@ pub(crate) fn curl_bytes(url: &str) -> Result<Vec<u8>, String> {                
         ])                                                                          // 数组/列表结束
         .arg(&tmp)                                                                  // 链式调用 arg
         .arg(url)                                                                   // 链式调用 arg
+        .creation_flags(CREATE_NO_WINDOW)                                           // 禁止弹出黑色命令行窗口（GUI 后台下载时静默运行）
         .output()                                                                   // output：执行命令并捕获输出
         .map_err(|e| format!("无法启动网络下载: {e}"))?;                                    // map_err：映射错误并补充上下文
     let bytes = std::fs::read(&tmp).unwrap_or_default();                            // 声明 bytes（字节序列）：失败时取类型默认值
@@ -743,6 +736,95 @@ pub(crate) fn synapse_route(query: &str) -> Option<(u32, String)> {             
         .map(|(id, name, _)| (id, name.to_string()))                                // map：逐项映射转换
 }                                                                                   // 当前代码块结束
 
+/// Resolve the localized special-edition name Synapse synced for this mouse.       // 解析雷云为本机鼠标同步的本地化限定版名称
+/// USB iProduct only carries the base model (e.g. "Razer Viper V3 Pro"); the       // USB iProduct 通常只含基础型号（如 "Razer Viper V3 Pro"），
+/// Gengar / Faker / Phantom edition lives in Synapse's productId + editionId.      // 耿鬼 / Faker / 幻影等联名版信息保存在雷云的 productId + editionId 中
+/// Match the base model name to a Synapse 4 numeric productId (e.g. 192 for       // 将基础型号名匹配到雷云 4 的数字 productId（如 Viper V3 Pro 对应 192）
+/// Viper V3 Pro). Shared by edition-name and edition-image recovery.               // 供限定版名称与限定版图片恢复共用
+fn synapse_product_id_for(pid: u16, product_name: &str) -> Option<u32> {            // 按型号名查找雷云 productId
+    let query = canonical_query(pid, product_name).to_ascii_lowercase();            // 归一化为目录搜索词
+    SYNAPSE_MICE                                                                    // 在雷云 productId 型号表中查找
+        .iter()                                                                     // 逐项遍历
+        .map(|(id, name)| (*id, score_product(&query, name, "/gaming-mice/", "")))  // 计算型号匹配分
+        .filter(|(_, score)| *score > 0)                                            // 只保留有效匹配
+        .max_by_key(|(_, score)| *score)                                            // 取最高分
+        .map(|(id, _)| id)                                                          // 返回 productId
+}                                                                                   // synapse_product_id_for 结束
+
+/// Find the most recently synced cache entry for a Synapse productId.              // 查找某个雷云 productId 最近一次同步的缓存条目
+/// Returns (modification time, file stem, metadata); the stem encodes              // 返回（修改时间、文件名主干、元数据）；文件名主干包含
+/// `v3_synapse_{product_id}_{edition_id}_{layout_id}`.                             // productId / editionId / layoutId
+fn latest_synced_meta(product_id: u32) -> Option<(std::time::SystemTime, String, Meta)> { // 取最新同步元数据
+    let prefix = format!("v3_synapse_{product_id}_");                               // 缓存文件名前缀
+    let dir = cache_dir();                                                          // 图片缓存目录
+    let mut best: Option<(std::time::SystemTime, String, Meta)> = None;             // 记录最近修改的同步条目
+    for entry in std::fs::read_dir(&dir).ok()?.flatten() {                          // 遍历缓存目录
+        let path = entry.path();                                                    // 当前条目路径
+        if path.extension().and_then(|s| s.to_str()) != Some("meta") {              // 只处理 .meta 文件
+            continue;                                                               // 跳过其他文件
+        }                                                                           // 扩展名判断结束
+        let Some(file) = path.file_name().and_then(|s| s.to_str()) else {           // 取出文件名
+            continue;                                                               // 非 UTF-8 跳过
+        };                                                                          // 文件名判断结束
+        if !file.starts_with(&prefix) {                                             // 只匹配当前 productId 的雷云同步条目
+            continue;                                                               // 跳过其他型号
+        }                                                                           // 前缀判断结束
+        let Ok(text) = std::fs::read_to_string(&path) else {                        // 读取元数据
+            continue;                                                               // 读取失败跳过
+        };                                                                          // 读取结束
+        let Ok(meta) = serde_json::from_str::<Meta>(&text) else {                   // 反序列化元数据
+            continue;                                                               // 格式错误跳过
+        };                                                                          // 反序列化结束
+        if meta.source != "雷云设备同步" || meta.model.is_empty() {                 // 只接受雷云同步且型号名非空的条目
+            continue;                                                               // 跳过非同步条目
+        }                                                                           // 来源判断结束
+        let mtime = entry.metadata().and_then(|m| m.modified())                     // 取文件修改时间
+            .unwrap_or(std::time::SystemTime::UNIX_EPOCH);                          // 失败时用最早时间
+        if best.as_ref().map(|(t, _, _)| mtime > *t).unwrap_or(true) {              // 比当前候选更新则替换
+            best = Some((mtime, file.trim_end_matches(".meta").to_string(), meta)); // 更新最佳候选
+        }                                                                           // 比较结束
+    }                                                                               // 遍历结束
+    best                                                                            // 返回最新同步条目
+}                                                                                   // latest_synced_meta 结束
+
+/// Recover the exact Synapse productId/editionId/layoutId from previously synced  // 当雷云日志被清理时，从本机已缓存的雷云同步条目恢复精确的
+/// cache entries, so a special edition (e.g. Gengar) keeps its official image.     // productId/editionId/layoutId，使联名版继续使用专属官方图
+pub(crate) fn synced_identity_from_cache(pid: u16, product_name: &str) -> Option<DeviceIdentity> { // 从缓存恢复雷云身份
+    let product_id = synapse_product_id_for(pid, product_name)?;                    // 先匹配雷云 productId
+    let (_, stem, meta) = latest_synced_meta(product_id)?;                          // 读取最近同步的缓存条目
+    let rest = stem.strip_prefix(&format!("v3_synapse_{product_id}_"))?;            // 去掉前缀，剩余 "{edition}_{layout}"
+    let mut parts = rest.split('_');                                                // 按 '_' 拆分版本与布局 ID
+    let edition_id = parts.next()?.parse().ok()?;                                   // 解析 editionId
+    let layout_id = parts.next()?.parse().ok()?;                                    // 解析 layoutId
+    Some(DeviceIdentity {                                                           // 构造雷云身份
+        product_id,                                                                 // 雷云产品 ID
+        edition_id,                                                                 // 雷云版本 ID
+        layout_id,                                                                  // 雷云布局 ID
+        edition_name: Some(meta.model.clone()),                                     // 本地化限定版名称
+        device_name: None,                                                          // 缓存中不含设备原名
+    })                                                                              // 返回身份
+}                                                                                   // synced_identity_from_cache 结束
+
+/// Resolve the localized special-edition name Synapse synced for this mouse.       // 解析雷云为本机鼠标同步的本地化限定版名称
+/// USB iProduct only carries the base model (e.g. "Razer Viper V3 Pro"); the       // USB iProduct 通常只含基础型号（如 "Razer Viper V3 Pro"），
+/// Gengar / Faker / Phantom edition lives in Synapse's productId + editionId.      // 耿鬼 / Faker / 幻影等联名版信息保存在雷云的 productId + editionId 中
+pub(crate) fn synced_edition_name(                                                  // 查询雷云同步的限定版名称
+    pid: u16,                                                                       // USB 产品 ID
+    product_name: &str,                                                             // 基础型号名（硬件 iProduct 或 PID 表）
+    serial: Option<&str>,                                                           // HID 序列号，用于精确匹配雷云日志
+) -> Option<String> {                                                               // 找到限定版名时返回 Some
+    // 1. 优先按序列号从雷云本地日志读取 editionName（最精确，支持多设备）              // 按序列号从雷云日志读取官方 editionName
+    if let Some(name) = serial.and_then(synapse_identity_from_logs)                  // 查找该序列号对应的雷云身份
+        .and_then(|id| id.edition_name)                                              // 取出本地化版本名称
+        .filter(|s| !s.is_empty())                                                   // 丢弃空名称
+    {                                                                               // 命中日志
+        return Some(name);                                                          // 返回雷云日志中的版本名
+    }                                                                               // 日志分支结束
+    // 2. 回退：从该型号已缓存的雷云同步元数据恢复限定版名称                            // 日志缺失时从图片缓存恢复
+    let product_id = synapse_product_id_for(pid, product_name)?;                    // 匹配雷云 productId
+    latest_synced_meta(product_id).map(|(_, _, meta)| meta.model)                   // 返回最近同步的本地化名称
+}                                                                                   // synced_edition_name 结束
+
 /// Download the exact Synapse dashboard image for a serial-synced identity.        // 下载 精确 雷云 仪表盘 图片 为 serial-synced 身份
 fn try_synapse_exact(id: &DeviceIdentity) -> Option<MouseImageResult> {             // 私有函数 try_synapse_exact：trysynapseexact
     let folder = format!("{}_{}", id.product_id, id.edition_id);                    // 声明 folder（目录）：格式化生成字符串
@@ -869,7 +951,9 @@ pub fn resolve(                                                                 
 ) -> Result<MouseImageResult, String> {                                             // 参数/表达式列表结束
     let query = canonical_query(pid, product_name);                                 // 声明 query（查询词）：调用 canonical_query（canonical查询词）
     let dir = cache_dir();                                                          // 声明 dir（目录）：调用 cache_dir（缓存目录）
-    let identity = serial.and_then(synapse_identity_from_logs);                     // 声明 identity（identity）：调用 and_then（andthen）
+    // 优先按序列号读雷云日志；日志被清理时从本机已同步的缓存恢复联名版身份            // 获取精确的雷云 productId/editionId/layoutId
+    let identity = serial.and_then(synapse_identity_from_logs)                      // 先按序列号查雷云日志
+        .or_else(|| synced_identity_from_cache(pid, product_name));                 // 回退到已缓存的雷云同步条目
     let key = match &identity {                                                     // 声明 key（键）：match &identity {
         Some(id) => format!(                                                        // 构造 Some 值
             "v3_synapse_{}_{}_{}",                                                  // 字符串字面量条目

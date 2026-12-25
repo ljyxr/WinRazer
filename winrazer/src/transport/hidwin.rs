@@ -19,7 +19,8 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{       // 引入 Setu
 };
 use windows::Win32::Devices::HumanInterfaceDevice::{               // 引入 hid.dll 函数
     HidD_FreePreparsedData, HidD_GetAttributes, HidD_GetFeature, HidD_GetPreparsedData, // 释放预解析数据/取属性/读写 Feature
-    HidD_SetFeature, HidP_GetCaps, HIDD_ATTRIBUTES, HIDP_CAPS, PHIDP_PREPARSED_DATA, // 写 Feature/取能力/对应结构体
+    HidD_GetProductString, HidD_SetFeature, HidP_GetCaps, HIDD_ATTRIBUTES, HIDP_CAPS, // 读产品字符串/写 Feature/取能力/对应结构体
+    PHIDP_PREPARSED_DATA,                                          // HID 预解析数据指针类型
 };
 use windows::Win32::Foundation::{CloseHandle, GetLastError, HANDLE}; // 引入句柄关闭与错误码函数
 use windows::Win32::Storage::FileSystem::{                        // 引入文件打开 API
@@ -42,6 +43,34 @@ pub struct DiscoveredDevice {                                     // 枚举到�
     pub path: OsString,                                           // 设备接口路径（CreateFileW 使用）
     pub vid: u16,                                                 // USB 厂商 ID
     pub pid: u16,                                                 // USB 产品 ID
+    pub product: String,                                          // 硬件 iProduct 自报的产品名（可能为空或泛化名）
+}
+
+/// Read the USB iProduct string reported by the HID device itself. // 读取 HID 设备自身上报的 USB iProduct 产品字符串
+/// This is authoritative even for PIDs absent from our registry.   // 即使 PID 不在内置表中，它也是型号名称的权威来源
+fn hid_product_string(handle: HANDLE) -> String {                  // 从已打开的查询句柄读取产品名
+    let mut buf = [0u8; 512];                                      // 256 个 UTF-16 字符的接收缓冲区
+    if !unsafe { HidD_GetProductString(handle, buf.as_mut_ptr() as *mut core::ffi::c_void, buf.len() as u32) }.as_bool() { // 调用 hid.dll 查询
+        return String::new();                                     // 查询失败返回空串
+    }                                                             // 查询判断结束
+    let units: Vec<u16> = buf.chunks_exact(2)                      // 按 UTF-16 码元切分字节流
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))                // 小端还原为宽字符
+        .take_while(|&u| u != 0)                                  // 截断到结尾 NUL
+        .collect();                                               // 收集宽字符数组
+    String::from_utf16_lossy(&units).trim().to_string()           // 解码为 UTF-8 并去除首尾空白
+}
+
+/// Windows sometimes reports a generic class string instead of the // Windows 有时对复合 USB 设备的 HID 接口只上报泛化类别名
+/// marketing model name on composite interfaces; reject those.     // 而非真实型号名，因此需要识别并过滤这些泛化名
+fn is_generic_product_name(name: &str) -> bool {                   // 判断产品名是否缺乏型号信息
+    let l = name.to_ascii_lowercase();                            // 转小写做不区分大小写的匹配
+    name.is_empty()                                               // 空串无效
+        || l.contains("hid-compliant")                            // "HID-compliant mouse" 等系统泛化名
+        || l.contains("usb input device")                         // 英文 USB 输入设备
+        || l.contains("usb 输入设备")                              // 中文 USB 输入设备
+        || l.contains("符合 hid 标准")                            // 中文 HID 标准设备
+        || l.contains("system controller")                        // 系统控制器
+        || l.contains("consumer control")                         // 消费者控制设备
 }
 
 /// Enumerate all HID interfaces matching a vendor id, without grabbing the // 按 VID 枚举所有 HID 接口且不独占设备
@@ -141,6 +170,11 @@ pub fn discover(vendor_id: u16) -> Result<Vec<DiscoveredDevice>, TransportError>
         let mut attrs = HIDD_ATTRIBUTES::default();               // 准备接收 HID 属性
         attrs.Size = std::mem::size_of::<HIDD_ATTRIBUTES>() as u32; // 填写结构体大小
         let ok = unsafe { HidD_GetAttributes(handle, &mut attrs) }; // 查询 VID/PID/版本
+        let product = if ok.as_bool() && attrs.VendorID == vendor_id { // 确认为目标 VID 时再读产品名
+            hid_product_string(handle)                            // 读取硬件自报的 iProduct 字符串
+        } else {                                                  // 否则不读
+            String::new()                                         // 留空
+        };                                                        // 产品名获取结束
         unsafe {                                                  // 立即关闭查询句柄
             let _ = CloseHandle(handle);                          // 避免句柄泄漏
         }                                                         // unsafe 结束
@@ -151,6 +185,7 @@ pub fn discover(vendor_id: u16) -> Result<Vec<DiscoveredDevice>, TransportError>
             path,                                                 // 设备路径
             vid: attrs.VendorID,                                  // VID
             pid: attrs.ProductID,                                 // PID
+            product,                                              // 硬件上报名（供显示与图片匹配）
         });                                                       // 插入结束
     }                                                             // 枚举循环结束
     unsafe {                                                      // 释放设备信息集
@@ -216,7 +251,11 @@ impl WindowsHidDevice {                                           // 打开与�
         Ok(Self {                                                 // 构造连接对象
             handle: SendHandle(handle),                           // 包装句柄
             pid: device.pid,                                      // 保存 PID
-            name: devices::profile_for_pid(device.pid).name.to_string(), // 查档案得显示名
+            name: if is_generic_product_name(&device.product) {    // 硬件自报名为空或泛化名时回退 PID 表
+                devices::profile_for_pid(device.pid).name.to_string() // 查档案得显示名
+            } else {                                               // 否则优先使用硬件自报的真实型号名
+                device.product.clone()                             // 复制产品字符串
+            },                                                     // 显示名确定
             prefix_report_id,                                     // 保存 report id 前缀模式
         })                                                        // 返回连接
     }                                                             // open_ex 结束
@@ -516,6 +555,19 @@ pub fn open_best(vendor_id: u16) -> Result<WindowsHidDevice, TransportError> { /
     if devs.is_empty() {                                          // 无设备
         return Err(TransportError::NotFound);                     // 返回未找到
     }                                                             // 空列表判断结束
+    // A composite USB mouse exposes several HID collections; some report // 复合 USB 鼠标会暴露多个 HID 集合，部分集合只上报
+    // a generic class string. Pick the most informative name among all     // 泛化类别名。从同一 PID 的所有接口中取信息量最大的
+    // collections of the same PID and share it with the chosen interface.  // 产品名，并同步给最终选中的控制接口
+    for i in 0..devs.len() {                                       // 遍历每个接口
+        let pid = devs[i].pid;                                    // 当前接口 PID
+        if let Some(best) = devs.iter()                            // 在所有接口中查找
+            .filter(|d| d.pid == pid && !is_generic_product_name(&d.product)) // 同 PID 且非泛化名
+            .max_by_key(|d| d.product.len())                      // 取最长（信息最完整）的产品名
+            .map(|d| d.product.clone())                           // 克隆该名称
+        {                                                         // 找到有效名称
+            devs[i].product = best.clone();                       // 同步到当前接口
+        }                                                         // 名称同步结束
+    }                                                             // 同步循环结束
     // Collections advertising a 90/91-byte feature report are the Razer // 声明 90/91 字节 Feature Report 的集合即雷蛇控制接口
     // control interface; probe them before anything else.
     devs.sort_by_key(|d| {                                        // 按优先级排序（越小越优先）
