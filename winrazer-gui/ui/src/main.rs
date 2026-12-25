@@ -2448,7 +2448,7 @@ fn CustomPanel(                                                                 
     let (dirty, set_dirty) = create_signal(false);                                  // 创建 Leptos 响应式信号 dirty 与写句柄 set_dirty，初值 false
     let (img_meta, set_img_meta) = create_signal::<Option<MouseImageMetaDto>>(None);  // 调用 let（let）
     let (img_state, set_img_state) = create_signal("loading".to_string());          // 创建 Leptos 响应式信号 img_state 与写句柄 set_img_state，初值 "loading".to_string()
-    let (img_version, set_img_version) = create_signal(0u32);                       // 创建 Leptos 响应式信号 img_version 与写句柄 set_img_version，初值 0u32
+    let (img_version, set_img_version) = create_signal(js_sys::Date::now() as u32);  // 初值取页面加载时间戳，避免 WebView2 复用历史图片缓存
     let (layout, set_layout) = create_signal(default_button_layout());              // 创建 Leptos 响应式信号 layout 与写句柄 set_layout，初值 default_button_layout()
 
     // Download the official product render and the device-specific Synapse 4       // 下载 官方 产品 渲染图 并 device-specific 雷云 4
@@ -2640,7 +2640,7 @@ fn CustomPanel(                                                                 
                     let img_src = if img_meta.get().is_some() {                     // 声明 img_src（图片来源）：调用 get（获取）
                         format!("/api/mouse-image?v={img_ver}")                     // 格式化生成字符串
                     } else {                                                        // 否则执行备选分支
-                        "/mouse.png".to_string()                                    // 字符串字面量条目
+                        format!("/mouse.png?v={img_ver}")                           // 回退图同样带版本号，绕开 WebView2 旧缓存
                     };                                                              // 当前代码块结束
                     view! {                                                         // Leptos 视图宏：声明响应式 DOM 结构
                         <div class="mouse-diagram" class:hyper=move || layer.get() == 1 style=diagram_style>  // div 元素标签开始

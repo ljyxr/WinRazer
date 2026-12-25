@@ -55,8 +55,8 @@ pub async fn serve_asset(uri: Uri, headers: HeaderMap) -> Response { // Axum fal
         resp.headers_mut()                                        // 设置响应头
             .insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip")); // 声明 gzip 编码
     }                                                             // 编码头判断结束
-    let cache = if asset.path == "/index.html" {                  // 首页不缓存，避免升级后旧页面残留
-        "no-cache"                                                // 每次校验
+    let cache = if asset.path == "/index.html" || asset.path == "/mouse.png" { // 首页与无哈希回退图每次校验
+        "no-cache"                                                // 避免旧版图片长期滞留 WebView2 缓存
     } else {                                                      // 带内容哈希的静态资源可长期缓存
         "public, max-age=86400, immutable"                        // 缓存一天且不可变
     };                                                            // 缓存策略确定
