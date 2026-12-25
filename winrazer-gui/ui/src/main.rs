@@ -1980,7 +1980,7 @@ fn SettingsPanel(                                                               
 ) -> impl IntoView {                                                                // 参数/表达式列表结束
     let (theme, set_theme) = create_signal("system".to_string());                   // 创建 Leptos 响应式信号 theme 与写句柄 set_theme，初值 "system".to_string()
     let (idle_s, set_idle_s) = create_signal(300u16);                               // 创建 Leptos 响应式信号 idle_s 与写句柄 set_idle_s，初值 300u16
-    let (low_batt, set_low_batt) = create_signal(15u8);                             // 创建 Leptos 响应式信号 low_batt 与写句柄 set_low_batt，初值 15u8
+    let (low_batt, set_low_batt) = create_signal(20u8);                             // 创建 Leptos 响应式信号 low_batt 与写句柄 set_low_batt，初值 20u8
     let (dev_mode, set_dev_mode) = create_signal(0u8);                              // 创建 Leptos 响应式信号 dev_mode 与写句柄 set_dev_mode，初值 0u8
     let (profiles, set_profiles) = create_signal(Vec::<ProfileDto>::new());         // 创建 Leptos 响应式信号 profiles 与写句柄 set_profiles，初值 Vec::<ProfileDto>::new()
     let (start_with_windows, set_start_with_windows) = create_signal(true);         // 创建 Leptos 响应式信号 start_with_windows 与写句柄 set_start_with_windows，初值 true
@@ -1991,6 +1991,7 @@ fn SettingsPanel(                                                               
             set_theme.set(s.theme);                                                 // 调用 set_theme.set 处理结果
             set_start_with_windows.set(s.start_with_windows);                       // 调用 set_start_with_windows.set 处理结果
             set_start_in_background.set(s.start_in_background);                     // 调用 set_start_in_background.set 处理结果
+            set_low_batt.set(s.low_battery_alert_percent);                           // 同步服务端的低电量提醒阈值
         }                                                                           // 当前代码块结束
     });                                                                             // 当前代码块结束
 
@@ -2017,6 +2018,7 @@ fn SettingsPanel(                                                               
             start_with_windows: cur.as_ref().map(|s| s.start_with_windows).unwrap_or(true),  // 调用 start_with_windows: cur.as_ref（asref）
             start_in_background: cur.as_ref().map(|s| s.start_in_background).unwrap_or(false),  // 调用 start_in_background: cur.as_ref（asref）
             play_sounds_on_connect: cur.as_ref().map(|s| s.play_sounds_on_connect).unwrap_or(true),  // 调用 play_sounds_on_connect: cur.as_ref（asref）
+            low_battery_alert_percent: cur.as_ref().map(|s| s.low_battery_alert_percent).unwrap_or(20),  // 保留现有低电量提醒阈值
             smart_polling: cur.as_ref().map(|s| s.smart_polling.clone()).unwrap_or_else(|| SmartPollingDto {  // 调用 smart_polling: cur.as_ref（asref）
                 enabled: true, idle_hz: 125, scan_interval_ms: 1000,                // 语句：enabled: true, idle_hz: 125, scan_interval_ms: 1000,
                 enter_debounce: 1, leave_debounce: 2, foreground_only: false, games: vec![],  // 语句：enter_debounce: 1, leave_debounce: 2, foreground_only:
@@ -2068,16 +2070,31 @@ fn SettingsPanel(                                                               
             });                                                                     // 当前代码块结束
         }                                                                           // 当前代码块结束
     };                                                                              // 当前代码块结束
-    let apply_low = {                                                               // 声明 apply_low（applylow）：{
+    // Persist the low-battery alert percentage together with the rest of settings. // 拖动条释放时连同其余设置一起持久化低电量提醒阈值
+    let save_low_batt = {                                                           // 声明 save_low_batt（保存低电量提醒）：{
         let set_toast = set_toast;                                                  // 声明 set_toast（设置toast）：设置toast
         let reload = reload.clone();                                                // 声明 reload（reload）：创建副本
         move || {                                                                   // 语句：move || {
-            let body = serde_json::to_string(&LowBatteryRequest { percent: low_batt.get() }).unwrap();  // 声明 body（请求体）：调用 serde_json::to_string（serdejson::to字符串）
+            let cur = settings.get();                                               // 读取服务端最新设置快照
+            let pct = low_batt.get().min(100);                                      // 读取拖动条当前百分比
+            let dto = SettingsDto {                                                 // 构造完整设置 DTO，避免覆盖其它字段
+                theme: cur.as_ref().map(|s| s.theme.clone()).unwrap_or_else(|| "system".into()), // 保留主题
+                start_with_windows: cur.as_ref().map(|s| s.start_with_windows).unwrap_or(true), // 保留开机启动
+                start_in_background: cur.as_ref().map(|s| s.start_in_background).unwrap_or(false), // 保留后台运行
+                play_sounds_on_connect: cur.as_ref().map(|s| s.play_sounds_on_connect).unwrap_or(true), // 保留连接提示音
+                low_battery_alert_percent: pct,                                     // 写入新的低电量提醒百分比
+                smart_polling: cur.as_ref().map(|s| s.smart_polling.clone()).unwrap_or_else(|| SmartPollingDto { // 保留智能轮询配置
+                    enabled: true, idle_hz: 125, scan_interval_ms: 1000,            // 缺省智能轮询参数
+                    enter_debounce: 1, leave_debounce: 2, foreground_only: false, games: vec![], // 缺省规则
+                }),                                                                 // 缺省值结束
+            };                                                                      // 当前代码块结束
+            let body = serde_json::to_string(&dto).unwrap();                        // 序列化为 JSON 请求体
             let set_toast = set_toast;                                              // 声明 set_toast（设置toast）：设置toast
             let reload = reload.clone();                                            // 声明 reload（reload）：创建副本
             spawn_local(async move {                                                // 在 WASM 当前线程启动异步任务
-                let res = post_empty("api/low-battery", &body).await;               // 声明 res（结果）：调用 post_empty（postempty）
-                result_toast(res, set_toast, "低电量阈值已设置");                           // 调用 result_toast（结果toast）
+                let res = put_empty("api/settings", &body).await;                   // 提交设置
+                let msg = if pct == 0 { "低电量提醒已关闭".to_string() } else { format!("低电量提醒阈值已设为 {pct}%") }; // 提示文案
+                result_toast(res, set_toast, &msg);                                 // 显示结果提示
                 reload.update(|v| *v += 1);                                         // 触发响应式信号更新
             });                                                                     // 当前代码块结束
         }                                                                           // 当前代码块结束
@@ -2177,18 +2194,29 @@ fn SettingsPanel(                                                               
                 </div>                                                              // 结束 div 元素标签
             </Card>                                                                 // 结束 Card 元素标签
 
+            <Card title="低电量提醒" hint="Low Battery">                                  // Card 元素标签开始
+                <div class="batt-alert-head">                                        // 顶部数值行
+                    <span>"低于以下电量时提醒"</span>                                     // 说明文字
+                    <strong>{move || if low_batt.get() == 0 { "已关闭".to_string() } else { format!("{}%", low_batt.get()) }}</strong> // 实时百分比或关闭
+                </div>                                                              // 结束 div 元素标签
+                <input type="range" min="0" max="100" step="1"                      // 百分比拖动条
+                    class="dpi-range"                                               // 复用雷云风格绿色滑动条
+                    attr:style=move || format!("--fill:{}%", low_batt.get())         // 绿色填充进度随拖动变化
+                    prop:value=move || low_batt.get().to_string()                   // 当前百分比
+                    on:input=move |ev| set_low_batt.set(event_target_value(&ev).parse::<u8>().unwrap_or(0)) // 拖动时实时更新显示
+                    on:change=move |_| save_low_batt() />                           // 松开拖动条后自动保存
+                <div class="dpi-scale"><span>"0%（关闭）"</span><span>"50%"</span><span>"100%"</span></div> // 刻度说明
+                <p class="syn-note" style="margin-top:10px;">                       // 说明文字
+                    "电量低于设定值时在任务栏托盘弹出提醒；设为 0% 关闭提醒。"                  // 提醒行为说明
+                </p>                                                                // 结束 p 元素标签
+            </Card>                                                                 // 结束 Card 元素标签
+
             <Card title="电源与设备" hint="Power">                                       // Card 元素标签开始
                 <label class="field">"空闲休眠时间（秒）"</label>                            // label 元素标签开始
                 <input type="number" min="0"                                        // input 元素标签开始
                     prop:value=move || idle_s.get().to_string()                     // 调用 prop:value=move || idle_s.get（获取）
                     on:input=move |ev| set_idle_s.set(event_target_value(&ev).parse().unwrap_or(300)) />  // 调用 on:input=move |ev| set_idle_s.set（设置）
                 <button class="btn" style="margin-top:8px;" on:click=move |_| apply_idle()>"应用"</button>  // button 元素标签开始
-
-                <label class="field">"低电量提醒阈值 (%)"</label>                          // label 元素标签开始
-                <input type="number" min="0" max="100"                              // input 元素标签开始
-                    prop:value=move || low_batt.get().to_string()                   // 调用 prop:value=move || low_batt.get（获取）
-                    on:input=move |ev| set_low_batt.set(event_target_value(&ev).parse().unwrap_or(15)) />  // 调用 on:input=move |ev| set_low_batt.set（设置）
-                <button class="btn" style="margin-top:8px;" on:click=move |_| apply_low()>"应用"</button>  // button 元素标签开始
 
                 <label class="field">"设备模式 (0=普通, 3=驱动)"</label>                    // label 元素标签开始
                 <div class="row">                                                   // div 元素标签开始

@@ -87,6 +87,12 @@ impl AnyController {                                                            
             Self::Mock(c) => c.state.charging,                                      // 调用 Self::Mock（Self::Mock）
         }                                                                           // 当前代码块结束
     }                                                                               // 当前代码块结束
+    fn battery_percent(&self) -> u32 {                                              // 私有函数 battery_percent：读取当前电量百分比
+        match self {                                                                // 按 self 分支匹配
+            Self::Real(c) => c.state.battery_percent,                               // 真机控制器缓存的电量
+            Self::Mock(c) => c.state.battery_percent,                               // 模拟器电量
+        }                                                                           // 当前代码块结束
+    }                                                                               // 当前代码块结束
     fn mock_set_battery(&mut self, raw: u8, charging: bool) -> bool {               // 私有函数 mock_set_battery：mock设置battery
         match self {                                                                // 按 self 分支匹配
             Self::Real(_) => false,                                                 // 调用 Self::Real（Self::Real）
@@ -360,6 +366,7 @@ async fn get_settings(State(state): State<Arc<AppState>>) -> Json<ApiResult<Sett
         start_with_windows: cfg.start_with_windows,                                 // 语句：start_with_windows: cfg.start_with_windows,
         start_in_background: cfg.start_in_background,                               // 语句：start_in_background: cfg.start_in_background,
         play_sounds_on_connect: cfg.play_sounds_on_connect,                         // 语句：play_sounds_on_connect: cfg.play_sounds_on_connect,
+        low_battery_alert_percent: cfg.low_battery_alert_percent,                   // 低电量任务栏提醒阈值
         smart_polling: SmartPollingDto {                                            // 语句：smart_polling: SmartPollingDto {
             enabled: sp.enabled,                                                    // 语句：enabled: sp.enabled,
             idle_hz: sp.idle_hz,                                                    // 语句：idle_hz: sp.idle_hz,
@@ -387,6 +394,7 @@ async fn put_settings(                                                          
     cfg.start_with_windows = dto.start_with_windows;                                // 设置该对象的 start_with_windows 为 dto.start_with_windows
     cfg.start_in_background = dto.start_in_background;                              // 设置该对象的 start_in_background 为 dto.start_in_background
     cfg.play_sounds_on_connect = dto.play_sounds_on_connect;                        // 设置该对象的 play_sounds_on_connect 为 dto.play_sounds_on_connect
+    cfg.low_battery_alert_percent = dto.low_battery_alert_percent.min(100);         // 持久化低电量提醒百分比（0=关闭）
     // Smart polling is managed by its own scoped endpoints so unrelated saves      // 智能 轮询 是 managed 通过 其 own scoped endpoints 因此 unrelated 保存
     // (theme, master switch, config dialog, game rules) cannot overwrite each other.  // (theme 主 开关 config 对话框 game 规则) 不能 overwrite 每个 其他
     if let Err(e) = cfg.save() {                                                    // 若 cfg.save() 失败，取出错误 e
@@ -397,7 +405,15 @@ async fn put_settings(                                                          
         return Json(ApiResult::err(format!("开机自启设置失败: {e}")));                      // 提前返回：调用 Json（JSON 数据）
     }                                                                               // 当前代码块结束
     state.engine.lock().unwrap().set_config(cfg.smart_polling.clone());             // 调用 state.engine.lock（lock）
+    let alert_pct = cfg.low_battery_alert_percent;                                  // 取出刚保存的提醒阈值
     drop(cfg);                                                                      // 调用 drop（drop）
+    // Best-effort sync the hardware LED low-battery threshold when enabled;        // 启用时尽力同步硬件 LED 低电量阈值；
+    // some devices reject this report, which must not block saving UI settings.    // 部分设备拒绝该报文，不应阻断普通设置保存
+    if alert_pct > 0 {                                                              // 0 表示仅关闭软件提醒，保留硬件原阈值
+        if let Err(e) = state.controller.lock().unwrap().set_low_battery(alert_pct) { // 尝试写入硬件阈值
+            log::warn!("Hardware low-battery threshold sync failed: {e:?}");        // 仅告警，不影响软件提醒
+        }                                                                           // 写入判断结束
+    }                                                                               // 阈值判断结束
     commit_store(&state);                                                           // 调用 commit_store（commit存储）
     Json(ApiResult::ok(Empty {}))                                                   // 构造 JSON 响应体
 }                                                                                   // 当前代码块结束
@@ -745,10 +761,19 @@ async fn set_low_battery(                                                       
     State(state): State<Arc<AppState>>,                                             // 调用 State（状态）
     Json(req): Json<LowBatteryRequest>,                                             // 构造 JSON 响应体
 ) -> Json<ApiResult<Empty>> {                                                       // 参数/表达式列表结束
+    let pct = req.percent.min(100);                                                 // 夹紧阈值到 0..100
     let result = {                                                                  // 声明 result（结果）：{
         let mut ctrl = state.controller.lock().unwrap();                            // 声明可变变量 ctrl（ctrl）：取出内部值（失败会 panic）
-        ctrl.set_low_battery(req.percent.min(100))                                  // 调用 ctrl.set_low_battery 处理结果
+        ctrl.set_low_battery(pct)                                                   // 调用 ctrl.set_low_battery 处理结果
     };                                                                              // 当前代码块结束
+    // Keep the software alert threshold in sync with the legacy hardware endpoint. // 同步软件提醒阈值，使新旧接口保持一致
+    {                                                                               // 当前代码块开始
+        let mut cfg = state.config.lock().unwrap();                                 // 获取配置锁
+        cfg.low_battery_alert_percent = pct;                                        // 写入提醒百分比
+        if let Err(e) = cfg.save() {                                                // 持久化配置
+            log::warn!("Save low-battery alert failed: {e}");                       // 仅告警
+        }                                                                           // 保存判断结束
+    }                                                                               // 当前代码块结束
     match result {                                                                  // 按 result 分支匹配
         Ok(_) => {                                                                  // 返回成功结果
             commit_store(&state);                                                   // 调用 commit_store（commit存储）
@@ -1352,9 +1377,9 @@ fn spawn_hw_watch_thread(state: Arc<AppState>) {                                
                 let _guard = state.write_lock.lock().unwrap();                      // 声明 _guard（guard）：取出内部值（失败会 panic）
                 let (changed, snap) = {                                             // 调用 let（let）
                     let mut ctrl = state.controller.lock().unwrap();                // 声明可变变量 ctrl（ctrl）：取出内部值（失败会 panic）
-                    // Refresh battery + charging state every ~8s so the tab and    // 刷新 电量 + 充电 状态 每个 ~8s 因此 页签 并
-                    // overview badges track live charging without extra polling.   // overview badges track 实时 充电 无需 额外 轮询
-                    if tick % 4 == 0 {                                              // 若 tick % 4 == 0 成立
+                    // Refresh battery + charging state at startup and every ~8s    // 启动后尽早刷新电量，此后每 ~8 秒刷新一次
+                    // so the tab, badges and low-battery alert track live battery. // 供界面、徽标与低电量提醒实时跟踪
+                    if tick == 1 || tick % 4 == 0 {                                 // 首次第 2 秒刷新，之后每 4 个 tick 刷新
                         let _ = ctrl.refresh_battery();                             // 声明 _（_）：调用 refresh_battery（刷新battery）
                     }                                                               // 当前代码块结束
                     let before = ctrl.dpi_snapshot();                               // 声明 before（before）：调用 dpi_snapshot（DPI 灵敏度snapshot）
@@ -1411,6 +1436,43 @@ fn spawn_hw_watch_thread(state: Arc<AppState>) {                                
         })                                                                          // 当前代码块结束
         .expect("failed to spawn hardware watch thread");                           // expect：取出内部值，失败则报错
 }                                                                                   // 当前代码块结束
+
+/// Low-overhead taskbar alert watcher for the user-configured battery percentage.  // 低开销的低电量任务栏提醒监听线程
+/// Reads only cached battery/charging values (no extra HID traffic) and fires once // 仅读取缓存的电量/充电状态（不增加 HID 读取），每次低电量过程只弹一次
+/// per low-battery episode; re-arms when charging starts or battery recovers.      // 充电或电量回升后自动重新武装
+/// Runs in both real-HID and simulated modes.                                      // 真机与模拟模式均运行
+fn spawn_battery_alert_thread(state: Arc<AppState>) {                               // 启动低电量提醒线程
+    std::thread::Builder::new()                                                     // 创建命名线程
+        .name("battery-alert".to_string())                                          // 线程名便于排查
+        .spawn(move || {                                                            // 线程闭包
+            let mut alert_active = false;                                           // 本轮低电量是否已提醒
+            let mut last_alert = std::time::Instant::now()                          // 上次提醒时间，初始 1 小时前
+                - std::time::Duration::from_secs(3600);                             // 保证首次命中即可提醒
+            loop {                                                                  // 无限循环
+                std::thread::sleep(std::time::Duration::from_secs(2));              // 每 2 秒检查一次缓存值，开销极低
+                let (battery, charging, name) = {                                   // 读取电量、充电状态与设备名
+                    let ctrl = state.controller.lock().unwrap();                    // 获取控制器锁
+                    (ctrl.battery_percent(), ctrl.charging(), ctrl.snapshot().0.to_string()) // 三元组
+                };                                                                  // 当前代码块结束
+                let threshold = state.config.lock().unwrap().low_battery_alert_percent; // 读取用户设置的提醒阈值
+                let is_low = threshold > 0 && !charging && battery <= u32::from(threshold); // 是否命中低电量
+                if !is_low {                                                        // 未命中：电量恢复、充电或提醒已关闭
+                    alert_active = false;                                           // 重新武装，等待下次低电量
+                } else if !alert_active                                             // 本轮尚未提醒
+                    && last_alert.elapsed() >= std::time::Duration::from_secs(60)    // 且距上次提醒超过 60 秒，避免抖动刷屏
+                {                                                                   // 触发提醒
+                    alert_active = true;                                            // 标记本轮已提醒
+                    last_alert = std::time::Instant::now();                         // 记录提醒时刻
+                    log::info!("Low battery detected: {battery}% <= {threshold}%"); // 写入日志便于验证
+                    tray::show_low_battery_balloon(                                 // 在任务栏托盘弹出提醒
+                        "WinRazer 低电量提醒",                                         // 气泡标题
+                        &format!("{name} 当前电量 {battery}%，低于提醒阈值 {threshold}%，请及时充电。"), // 气泡正文
+                    );                                                              // 弹窗结束
+                }                                                                   // 提醒判断结束
+            }                                                                       // 循环结束
+        })                                                                          // 线程启动结束
+        .expect("failed to spawn battery alert thread");                            // 失败则报错
+}                                                                                   // spawn_battery_alert_thread 结束
 
 /// Minimal logger (replaces env_logger + jiff to keep the single-file exe small).  // Minimal logger (replaces env_logger + jiff 到 保持 single-file EXE 小).
 /// honours RUST_LOG=off|error|warn|info|debug|trace (default: info).               // honours RUST_LOG=off|错误|warn|info|debug|trace (默认 info).
@@ -1607,6 +1669,7 @@ async fn run_server(                                                            
     }                                                                               // 当前代码块结束
 
     spawn_smart_thread(Arc::clone(&state));                                         // 调用 spawn_smart_thread（spawn智能thread）
+    spawn_battery_alert_thread(Arc::clone(&state));                                 // 启动低电量任务栏提醒线程（真机/模拟均生效）
     if !simulated {                                                                 // 若 !simulated 成立
         spawn_hw_watch_thread(Arc::clone(&state));                                  // 调用 spawn_hw_watch_thread（spawnhwwatchthread）
     }                                                                               // 当前代码块结束

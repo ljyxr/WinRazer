@@ -233,6 +233,9 @@ pub struct Config {                                               // 序列化�
     pub start_in_background: bool,                                // 后台启动开关
     #[serde(default = "yes")]                                     // 缺省启用
     pub play_sounds_on_connect: bool,                             // 设备连接时播放提示音
+    /// Battery percentage below which a taskbar tray alert is shown (0 = off). // 低电量任务栏提醒阈值百分比（0 表示关闭提醒）
+    #[serde(default = "default_low_battery_alert")]               // 旧配置缺省 20%
+    pub low_battery_alert_percent: u8,                            // 低电量提醒百分比
     #[serde(default)]                                             // 缺省使用 SmartPollingConfig::default()
     pub smart_polling: SmartPollingConfig,                        // 智能轮询配置段
     /// Custom button layout (standard + Hypershift + LED indicator). // 自定义按键布局
@@ -258,6 +261,7 @@ pub struct Config {                                               // 序列化�
 }
 
 fn one_u32() -> u32 { 1 }                                         // serde 默认值：配置版本 1
+fn default_low_battery_alert() -> u8 { 20 }                       // serde 默认值：低于 20% 提醒
 
 impl Default for Config {                                         // 全局配置默认值
     fn default() -> Self {                                        // 构造默认配置
@@ -271,6 +275,7 @@ impl Default for Config {                                         // 全局配�
             start_with_windows: true,                             // 默认开启开机自启
             start_in_background: false,                           // 默认前台启动显示窗口
             play_sounds_on_connect: true,                         // 默认播放连接提示音
+            low_battery_alert_percent: default_low_battery_alert(), // 默认 20% 低电量提醒
             smart_polling: SmartPollingConfig::default(),         // 默认智能轮询配置
             buttons: ButtonConfig::default(),                     // 默认按键配置
             profiles,                                             // 档案表

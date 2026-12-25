@@ -12,6 +12,120 @@ use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEv
 
 use crate::{build_status, desktop, AppState};                     // 引入应用状态、桌面窗口与状态构建函数
 
+// --- Win32 tray balloon (Shell_NotifyIconW NIF_INFO) ------------------------- // --- Win32 托盘气泡通知（Shell_NotifyIconW NIF_INFO） ---
+// `tray-icon` 0.14 does not expose a notification API. Calling Shell_NotifyIconW // tray-icon 0.14 不提供通知接口。直接向托盘图标所属的隐藏窗口
+// with the hidden `tray_icon_app` window owned by our tray icon shows a native // 发送 NIF_INFO 即可弹出 Windows 原生任务栏气泡提醒，
+// taskbar balloon without spawning a toast helper process or adding dependencies. // 无需额外进程或依赖，保持单 EXE 低开销。
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+#[repr(C)]                                                        // 与 C 结构体内存布局保持一致
+struct NotifyIconDataW {                                          // NOTIFYICONDATAW 最小兼容布局（x86/x64）
+    cb_size: u32,                                                 // cbSize：结构体大小
+    h_wnd: isize,                                                 // hWnd：接收回调的窗口句柄
+    u_id: u32,                                                    // uID：托盘图标 ID（本进程仅 1 个，为 1）
+    u_flags: u32,                                                 // uFlags：有效字段掩码
+    u_callback_message: u32,                                      // uCallbackMessage：回调消息号
+    h_icon: isize,                                                // hIcon：图标句柄
+    sz_tip: [u16; 128],                                           // szTip：悬浮提示
+    dw_state: u32,                                                // dwState：图标状态
+    dw_state_mask: u32,                                           // dwStateMask：状态掩码
+    sz_info: [u16; 256],                                          // szInfo：气泡正文
+    u_timeout: u32,                                               // uTimeout：显示时长（Vista+ 忽略）
+    sz_info_title: [u16; 64],                                     // szInfoTitle：气泡标题
+    dw_info_flags: u32,                                           // dwInfoFlags：气泡图标标志
+    guid_item: [u8; 16],                                          // guidItem：GUID 占位
+    h_balloon_icon: isize,                                        // hBalloonIcon：自定义气泡图标
+}                                                                 // 结构体定义结束
+
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+#[link(name = "user32")]                                          // FindWindowW 位于 user32.dll
+extern "system" {                                                 // 声明系统函数
+    fn FindWindowW(class_name: *const u16, window_name: *const u16) -> isize; // 按窗口类名查找句柄
+}                                                                 // 声明结束
+
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+#[repr(C)]                                                        // 与 C 结构体内存布局保持一致
+struct NotifyIconIdentifier {                                     // NOTIFYICONIDENTIFIER：用于探测托盘图标 ID
+    cb_size: u32,                                                 // cbSize
+    h_wnd: isize,                                                 // hWnd
+    u_id: u32,                                                    // uID
+    guid_item: [u8; 16],                                          // guidItem
+}                                                                 // 结构体定义结束
+
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+#[repr(C)]                                                        // 与 C 结构体内存布局保持一致
+struct Rect {                                                     // RECT：接收图标位置
+    left: i32,                                                    // left
+    top: i32,                                                     // top
+    right: i32,                                                   // right
+    bottom: i32,                                                  // bottom
+}                                                                 // 结构体定义结束
+
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+#[link(name = "shell32")]                                         // Shell_NotifyIconW 位于 shell32.dll
+extern "system" {                                                 // 声明系统函数
+    fn Shell_NotifyIconW(message: u32, data: *mut NotifyIconDataW) -> i32; // 修改/通知托盘图标
+    fn Shell_NotifyIconGetRect(id: *const NotifyIconIdentifier, rect: *mut Rect) -> i32; // 查询图标是否存在
+}                                                                 // 声明结束
+
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+const NIM_MODIFY: u32 = 0x0000_0001;                              // 修改已有托盘图标
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+const NIF_INFO: u32 = 0x0000_0020;                                // 显示气泡通知
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+const NIIF_WARNING: u32 = 0x0000_0002;                            // 气泡显示警告图标
+
+#[cfg(windows)]                                                   // 仅 Windows 平台编译
+fn copy_utf16(src: &str, dst: &mut [u16]) {                       // 将 UTF-8 文本安全拷入定长 UTF-16 缓冲区
+    for (slot, unit) in dst.iter_mut().zip(src.encode_utf16()) {  // 逐字符填充，末尾自动留 0
+        *slot = unit;                                             // 写入 UTF-16 码元
+    }                                                             // 循环结束
+}                                                                 // copy_utf16 结束
+
+/// Show a low-battery balloon above the taskbar tray icon.        // 在任务栏托盘图标上方弹出低电量提醒
+/// Safe to call from any thread; silently no-ops under `--no-tray` // 可从任意线程调用；`--no-tray` 模式下无托盘窗口时静默跳过
+/// or when the tray icon has not been created yet.                // 或托盘尚未创建时静默跳过
+pub fn show_low_battery_balloon(title: &str, body: &str) {        // 弹出低电量气泡提醒
+    #[cfg(windows)]                                               // 仅 Windows 平台执行
+    {
+        let class: Vec<u16> = "tray_icon_app\0".encode_utf16().collect(); // tray-icon 创建的隐藏窗口类名
+        let hwnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) }; // 查找该窗口句柄
+        if hwnd == 0 {                                            // 未找到（如 --no-tray）
+            log::debug!("No tray window for low-battery balloon"); // 记录调试信息
+            return;                                               // 提前返回
+        }                                                         // 查找判断结束
+        // Discover the actual tray icon uID: tray-icon 0.14 consumes one COUNTER // 探测真实 uID：tray-icon 0.14 构建器与实现各取一次计数，
+        // value in TrayIconBuilder::new and another in the platform impl, so the // 因此本进程图标 ID 通常为 2；动态查询可兼容不同版本
+        // first icon is usually 2 rather than 1.                                 // 而不依赖写死的编号
+        let mut uid = 2u32;                                       // 缺省使用 tray-icon 0.14 的首个 ID
+        for candidate in 1..=16u32 {                              // 遍历可能的图标 ID
+            let mut ident: NotifyIconIdentifier = unsafe { std::mem::zeroed() }; // 零初始化查询结构
+            ident.cb_size = std::mem::size_of::<NotifyIconIdentifier>() as u32; // 填写大小
+            ident.h_wnd = hwnd;                                   // 绑定托盘窗口
+            ident.u_id = candidate;                               // 候选 ID
+            let mut rect: Rect = unsafe { std::mem::zeroed() };   // 接收图标矩形
+            if unsafe { Shell_NotifyIconGetRect(&ident, &mut rect) } == 0 { // S_OK 表示存在该图标
+                uid = candidate;                                  // 命中真实 ID
+                break;                                            // 停止探测
+            }                                                     // 查询判断结束
+        }                                                         // 探测循环结束
+        let mut nid: NotifyIconDataW = unsafe { std::mem::zeroed() }; // 零初始化 NOTIFYICONDATAW
+        nid.cb_size = std::mem::size_of::<NotifyIconDataW>() as u32; // 填写结构体大小
+        nid.h_wnd = hwnd;                                         // 绑定托盘窗口
+        nid.u_id = uid;                                           // 使用探测到的真实 uID
+        nid.u_flags = NIF_INFO;                                   // 仅更新气泡通知字段，不干扰图标/提示
+        nid.u_timeout = 10_000;                                   // 请求显示约 10 秒
+        nid.dw_info_flags = NIIF_WARNING;                         // 使用警告图标引起注意
+        copy_utf16(title, &mut nid.sz_info_title);                // 填充标题
+        copy_utf16(body, &mut nid.sz_info);                       // 填充正文
+        let ok = unsafe { Shell_NotifyIconW(NIM_MODIFY, &mut nid) } != 0; // 发送气泡通知
+        log::info!("Low-battery tray balloon shown: {ok} ({body})"); // 记录结果便于排错
+    }                                                             // Windows 分支结束
+    #[cfg(not(windows))]                                          // 非 Windows 平台
+    {                                                             // 语句块开始
+        let _ = (title, body);                                    // 抑制未使用参数警告
+    }                                                             // 语句块结束
+}                                                                 // show_low_battery_balloon 结束
+
 /// Official Razer Synapse 4 tray icon (32x32), extracted from     // 从雷云安装目录提取并内嵌的官方 32x32 托盘图标
 /// `C:\Program Files\Razer\RazerAppEngine\Apps\Synapse\icon.ico` and embedded // 内嵌后即使卸载雷云托盘也能正常显示
 /// so the tray works even if Synapse is uninstalled.
@@ -131,8 +245,11 @@ fn run(                                                           // 托盘线�
             last_tick = Instant::now();                           // 重置计时
             let st = build_status(&state);                        // 构建当前设备与轮询状态
             let gaming = st.smart_state.starts_with("Gaming");    // 判断是否命中游戏
-            let text = format!("WinRazer - {} - {} Hz{}", st.product_name, st.polling_hz, // 提示文本
-                if gaming { " (游戏)" } else { "" });             // 游戏态追加标记
+            let threshold = state.config.lock().unwrap().low_battery_alert_percent; // 读取低电量提醒阈值
+            let low_batt = threshold > 0 && !st.charging && st.battery_percent <= u32::from(threshold); // 是否处于低电量
+            let text = format!("WinRazer - {} - {} Hz{}{}", st.product_name, st.polling_hz, // 提示文本
+                if gaming { " (游戏)" } else { "" },              // 游戏态追加标记
+                if low_batt { format!(" - 电量 {}%（低电量）", st.battery_percent) } else { String::new() }); // 低电量时追加提示
             let _ = tray.set_tooltip(Some(&text));                // 更新悬浮提示，忽略失败
         }                                                         // 定时刷新结束
         std::thread::sleep(Duration::from_millis(20));            // 20 ms 休眠，CPU 占用极低且响应及时

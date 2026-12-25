@@ -157,12 +157,16 @@ pub struct SmartPollEnabledDto {                                  // 开关 DTO
     pub enabled: bool,                                            // true 启用
 }                                                                                   // 结构体定义结束
 
+fn default_low_battery_alert() -> u8 { 20 }                       // 低电量提醒默认 20%
+
 #[derive(Clone, Debug, Serialize, Deserialize)]                   // 全局设置 DTO
 pub struct SettingsDto {  // GET/PUT /api/settings：综合设置
     pub theme: String,                                            // 主题名称
     pub start_with_windows: bool,                                 // 是否开机启动
     pub start_in_background: bool,                                // 是否后台仅托盘运行
     pub play_sounds_on_connect: bool,                             // 连接提示音
+    #[serde(default = "default_low_battery_alert")]               // 旧前端缺字段时默认 20%
+    pub low_battery_alert_percent: u8,                            // 低电量提醒阈值百分比（0=关闭）
     pub smart_polling: SmartPollingDto,                           // 智能轮询配置段
 }                                                                                   // 结构体定义结束
 
