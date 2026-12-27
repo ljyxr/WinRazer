@@ -21,15 +21,21 @@
     
     
     
-  <link rel="modulepreload" href="/winrazer-ui-955d0496824547b7.js" crossorigin="anonymous" integrity="sha384-cxntIt8rzT8OhNvn99/6y1cx6w3rgcF5qh9/Oq8Pp6hUwUmInt7cotF8iC1MNEKZ"><link rel="preload" href="/winrazer-ui-4f14fbf203e7701c_bg.wasm" crossorigin="anonymous" integrity="sha384-yJBNF/T63XuARqguJP79+HuLSfM+aF71rKy6kwG6pEI9LnhXcNpMbRsnMgZqcpzU" as="fetch" type="application/wasm"></head>
+  <link rel="modulepreload" href="/winrazer-ui-bc8fe6d5fb9d056d.js" crossorigin="anonymous" integrity="sha384-K5scV8mpj6M7pRwPOdwmjUMUNubDXV83aSkiJfzYSqj4Qzacp8vXJ0XCf1vZlVYf"><link rel="preload" href="/winrazer-ui-38bc5b7a8e436419_bg.wasm" crossorigin="anonymous" integrity="sha384-niieQ0FRih6s9qGMDjXt7PnNeApKAFbYmwaKjlpZipQR3IFf09d5WqZiGS5ksCz6" as="fetch" type="application/wasm"></head>
   <body>
 <script type="module">
-import init, * as bindings from '/winrazer-ui-955d0496824547b7.js';
-
-const wasm = await init({ module_or_path: '/winrazer-ui-4f14fbf203e7701c_bg.wasm' });
-
+import init, * as bindings from '/winrazer-ui-bc8fe6d5fb9d056d.js';
 
 window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: '/winrazer-ui-38bc5b7a8e436419_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
 
 
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));

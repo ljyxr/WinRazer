@@ -43,7 +43,7 @@ WinRazer.exe --simulate --port 8731
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/api/status` | 设备快照（电量/轮询/DPI/灯效/智能状态） |
-| GET/PUT | `/api/settings` | 主题、开机启动与智能轮询配置 |
+| GET/PUT | `/api/settings` | 主题、后台运行、低电量提醒与智能轮询配置（开机启动统一由 WinHub 管理） |
 | POST | `/api/polling` | 设置轮询率 `{hz}` |
 | POST | `/api/dpi` | 写入 DPI 档位 `{stages_x, stages_y, active, levels_enabled, xy_y_saved}` |
 | POST | `/api/dpi/cycle` | 切换下一档 |

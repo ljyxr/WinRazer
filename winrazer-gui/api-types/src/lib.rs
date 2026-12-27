@@ -162,18 +162,11 @@ fn default_low_battery_alert() -> u8 { 20 }                       // 低电量�
 #[derive(Clone, Debug, Serialize, Deserialize)]                   // 全局设置 DTO
 pub struct SettingsDto {  // GET/PUT /api/settings：综合设置
     pub theme: String,                                            // 主题名称
-    pub start_with_windows: bool,                                 // 是否开机启动
     pub start_in_background: bool,                                // 是否后台仅托盘运行
     pub play_sounds_on_connect: bool,                             // 连接提示音
     #[serde(default = "default_low_battery_alert")]               // 旧前端缺字段时默认 20%
     pub low_battery_alert_percent: u8,                            // 低电量提醒阈值百分比（0=关闭）
     pub smart_polling: SmartPollingDto,                           // 智能轮询配置段
-}                                                                                   // 结构体定义结束
-
-/// Scoped startup preference: launch with Windows in background tray-only mode. // 开机启动专用开关 DTO
-#[derive(Clone, Debug, Serialize, Deserialize)]                   // PUT /api/settings/startup  // PUT /api/settings/开机启动
-pub struct StartupSettingsDto {                                   // 仅控制开机启动注册表项
-    pub enabled: bool,                                            // true 注册 HKCU Run，false 删除
 }                                                                                   // 结构体定义结束
 
 /// A profile summary shown in the UI profile picker.              // 前端档案选择器展示的档案摘要

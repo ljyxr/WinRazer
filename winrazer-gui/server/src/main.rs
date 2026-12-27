@@ -363,7 +363,6 @@ async fn get_settings(State(state): State<Arc<AppState>>) -> Json<ApiResult<Sett
     let sp = &cfg.smart_polling;                                                    // 声明 sp（sp）：&cfg.smart_polling
     let dto = SettingsDto {                                                         // 声明 dto（dto）：SettingsDto {
         theme: theme_name(cfg.theme),                                               // 调用 theme: theme_name（theme: theme名称）
-        start_with_windows: cfg.start_with_windows,                                 // 语句：start_with_windows: cfg.start_with_windows,
         start_in_background: cfg.start_in_background,                               // 语句：start_in_background: cfg.start_in_background,
         play_sounds_on_connect: cfg.play_sounds_on_connect,                         // 语句：play_sounds_on_connect: cfg.play_sounds_on_connect,
         low_battery_alert_percent: cfg.low_battery_alert_percent,                   // 低电量任务栏提醒阈值
@@ -391,7 +390,6 @@ async fn put_settings(                                                          
     let _guard = state.write_lock.lock().unwrap();                                  // 与智能轮询后台线程串行，避免配置与 HID 写入交错
     let mut cfg = state.config.lock().unwrap();                                     // 声明可变变量 cfg（编译配置）：取出内部值（失败会 panic）
     cfg.theme = parse_theme(&dto.theme);                                            // 设置该对象的 theme 为 调用 parse_theme（解析theme）
-    cfg.start_with_windows = dto.start_with_windows;                                // 设置该对象的 start_with_windows 为 dto.start_with_windows
     cfg.start_in_background = dto.start_in_background;                              // 设置该对象的 start_in_background 为 dto.start_in_background
     cfg.play_sounds_on_connect = dto.play_sounds_on_connect;                        // 设置该对象的 play_sounds_on_connect 为 dto.play_sounds_on_connect
     cfg.low_battery_alert_percent = dto.low_battery_alert_percent.min(100);         // 持久化低电量提醒百分比（0=关闭）
@@ -399,10 +397,6 @@ async fn put_settings(                                                          
     // (theme, master switch, config dialog, game rules) cannot overwrite each other.  // (theme 主 开关 config 对话框 game 规则) 不能 overwrite 每个 其他
     if let Err(e) = cfg.save() {                                                    // 若 cfg.save() 失败，取出错误 e
         return Json(ApiResult::err(format!("Config save failed: {e}")));            // 提前返回：调用 Json（JSON 数据）
-    }                                                                               // 当前代码块结束
-    if let Err(e) = startup::set_run_at_startup(cfg.start_with_windows) {           // 若 startup::set_run_at_startup(cfg.start_with_w 失败，取出错误 e
-        log::warn!("Failed to sync Windows startup entry: {e}");                    // 调用 log::warn!（log::warn!）
-        return Json(ApiResult::err(format!("开机自启设置失败: {e}")));                      // 提前返回：调用 Json（JSON 数据）
     }                                                                               // 当前代码块结束
     state.engine.lock().unwrap().set_config(cfg.smart_polling.clone());             // 调用 state.engine.lock（lock）
     let alert_pct = cfg.low_battery_alert_percent;                                  // 取出刚保存的提醒阈值
@@ -414,27 +408,6 @@ async fn put_settings(                                                          
             log::warn!("Hardware low-battery threshold sync failed: {e:?}");        // 仅告警，不影响软件提醒
         }                                                                           // 写入判断结束
     }                                                                               // 阈值判断结束
-    commit_store(&state);                                                           // 调用 commit_store（commit存储）
-    Json(ApiResult::ok(Empty {}))                                                   // 构造 JSON 响应体
-}                                                                                   // 当前代码块结束
-
-/// Save only the startup preferences (HKCU Run + tray-only background launch).     // 保存 仅 开机启动 preferences (HKCU 运行 + tray-only 背景 launch).
-async fn put_startup(                                                               // 私有异步函数 put_startup：putstartup
-    State(state): State<Arc<AppState>>,                                             // 调用 State（状态）
-    Json(dto): Json<StartupSettingsDto>,                                            // 构造 JSON 响应体
-) -> Json<ApiResult<Empty>> {                                                       // 参数/表达式列表结束
-    if let Err(e) = startup::set_run_at_startup(dto.enabled) {                      // 若 startup::set_run_at_startup(dto.enabled) 失败，取出错误 e
-        return Json(ApiResult::err(format!("开机启动设置失败: {e}")));                      // 提前返回：调用 Json（JSON 数据）
-    }                                                                               // 当前代码块结束
-    {                                                                               // 语句：{
-        let mut cfg = state.config.lock().unwrap();                                 // 声明可变变量 cfg（编译配置）：取出内部值（失败会 panic）
-        cfg.start_with_windows = dto.enabled;                                       // 设置该对象的 start_with_windows 为 dto.enabled
-        // Startup launches into the background with only a taskbar tray icon.      // 开机启动 launches 到 背景 带 仅 任务栏 托盘 icon.
-        cfg.start_in_background = dto.enabled;                                      // 设置该对象的 start_in_background 为 dto.enabled
-        if let Err(e) = cfg.save() {                                                // 若 cfg.save() 失败，取出错误 e
-            return Json(ApiResult::err(format!("Config save failed: {e}")));        // 提前返回：调用 Json（JSON 数据）
-        }                                                                           // 当前代码块结束
-    }                                                                               // 当前代码块结束
     commit_store(&state);                                                           // 调用 commit_store（commit存储）
     Json(ApiResult::ok(Empty {}))                                                   // 构造 JSON 响应体
 }                                                                                   // 当前代码块结束
@@ -1564,16 +1537,10 @@ async fn run_server(                                                            
         Config::set_config_file_name("config-sim.json");                            // 调用 Config::set_config_file_name（Config::set配置文件名称）
     }                                                                               // 当前代码块结束
     let mut config = Config::load_or_default();                                     // 声明可变变量 config（配置）：调用 Config::load_or_default（Config::loador默认值）
-    // Keep the HKCU Run entry consistent with the persisted preference.            // 保持 HKCU 运行 entry consistent 带 已持久化 用户偏好
-    match startup::is_run_at_startup() {                                            // 按 startup::is_run_at_startup() 分支匹配
-        Ok(actual) if actual != config.start_with_windows => {                      // 返回成功结果
-            if let Err(e) = startup::set_run_at_startup(config.start_with_windows) {  // 若 startup::set_run_at_startup(config.start_wit 失败，取出错误 e
-                log::warn!("Failed to sync Windows startup entry: {e}");            // 调用 log::warn!（log::warn!）
-            }                                                                       // 当前代码块结束
-        }                                                                           // 当前代码块结束
-        Err(e) => log::warn!("Failed to read Windows startup entry: {e}"),          // 返回错误结果
-        _ => {}                                                                     // 分支 _ 返回 {}
-    }                                                                               // 当前代码块结束
+    // 开机启动统一由 WinHub 管理：清理旧版遗留的 HKCU Run 自启项与 VBS 启动器       // 仅删除，不创建任何自启项
+    if let Err(e) = startup::set_run_at_startup(false) {                            // 幂等删除 WinRazer 自启项
+        log::warn!("Failed to clear legacy WinRazer startup entry: {e}");           // 仅告警，不影响启动
+    }                                                                               // 清理结束
     let force_rate2 = config.force_polling_rate2;                                   // 声明 force_rate2（forcerate2）：config.force_polling_rate2
 
     let mut controller = if args.simulate {                                         // 声明可变变量 controller（controller）：if args.simulate {
@@ -1677,7 +1644,6 @@ async fn run_server(                                                            
     let api = Router::new()                                                         // 声明 api（接口）：调用 Router::new（Router::new）
         .route("/api/status", get(get_status))                                      // 注册 REST 路由 "/api/status"
         .route("/api/settings", get(get_settings).put(put_settings))                // 注册 REST 路由 "/api/settings"
-        .route("/api/startup", put(put_startup))                                    // 注册 REST 路由 "/api/startup"
         .route("/api/smart-poll/config", put(put_smart_poll_tuning))                // 注册 REST 路由 "/api/smart-poll/config"
         .route("/api/smart-poll/games", put(put_game_rules))                        // 注册 REST 路由 "/api/smart-poll/games"
         .route("/api/smart-poll/enabled", put(put_smart_poll_enabled))              // 注册 REST 路由 "/api/smart-poll/enabled"

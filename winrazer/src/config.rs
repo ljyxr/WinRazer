@@ -226,8 +226,6 @@ pub struct Config {                                               // 序列化�
     pub version: u32,                                             // 配置格式版本号
     #[serde(default)]                                             // 缺省跟随系统
     pub theme: Theme,                                             // 界面主题
-    #[serde(default)]                                             // 缺省不开机自启
-    pub start_with_windows: bool,                                 // 是否随 Windows 启动
     /// Launch in the background with only a taskbar tray icon (no browser window). // 启动后仅托盘后台运行，不打开窗口
     #[serde(default)]                                             // 缺省 false
     pub start_in_background: bool,                                // 后台启动开关
@@ -272,7 +270,6 @@ impl Default for Config {                                         // 全局配�
         Self {                                                    // 逐字段填充
             version: 1,                                           // 版本 1
             theme: Theme::System,                                 // 跟随系统主题
-            start_with_windows: true,                             // 默认开启开机自启
             start_in_background: false,                           // 默认前台启动显示窗口
             play_sounds_on_connect: true,                         // 默认播放连接提示音
             low_battery_alert_percent: default_low_battery_alert(), // 默认 20% 低电量提醒

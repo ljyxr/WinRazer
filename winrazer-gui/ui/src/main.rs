@@ -1983,13 +1983,11 @@ fn SettingsPanel(                                                               
     let (low_batt, set_low_batt) = create_signal(20u8);                             // 创建 Leptos 响应式信号 low_batt 与写句柄 set_low_batt，初值 20u8
     let (dev_mode, set_dev_mode) = create_signal(0u8);                              // 创建 Leptos 响应式信号 dev_mode 与写句柄 set_dev_mode，初值 0u8
     let (profiles, set_profiles) = create_signal(Vec::<ProfileDto>::new());         // 创建 Leptos 响应式信号 profiles 与写句柄 set_profiles，初值 Vec::<ProfileDto>::new()
-    let (start_with_windows, set_start_with_windows) = create_signal(true);         // 创建 Leptos 响应式信号 start_with_windows 与写句柄 set_start_with_windows，初值 true
     let (start_in_background, set_start_in_background) = create_signal(false);      // 创建 Leptos 响应式信号 start_in_background 与写句柄 set_start_in_background，初值 false
 
     create_effect(move |_| {                                                        // 调用 create_effect（createeffect）
         if let Some(s) = settings.get() {                                           // 若 settings.get() 为 Some，取出 s
             set_theme.set(s.theme);                                                 // 调用 set_theme.set 处理结果
-            set_start_with_windows.set(s.start_with_windows);                       // 调用 set_start_with_windows.set 处理结果
             set_start_in_background.set(s.start_in_background);                     // 调用 set_start_in_background.set 处理结果
             set_low_batt.set(s.low_battery_alert_percent);                           // 同步服务端的低电量提醒阈值
         }                                                                           // 当前代码块结束
@@ -2015,7 +2013,6 @@ fn SettingsPanel(                                                               
         let cur = settings.get();                                                   // 声明 cur（cur）：安全读取 下标
         let dto = SettingsDto {                                                     // 声明 dto（dto）：SettingsDto {
             theme: theme.get(),                                                     // 调用 theme: theme.get（获取）
-            start_with_windows: cur.as_ref().map(|s| s.start_with_windows).unwrap_or(true),  // 调用 start_with_windows: cur.as_ref（asref）
             start_in_background: cur.as_ref().map(|s| s.start_in_background).unwrap_or(false),  // 调用 start_in_background: cur.as_ref（asref）
             play_sounds_on_connect: cur.as_ref().map(|s| s.play_sounds_on_connect).unwrap_or(true),  // 调用 play_sounds_on_connect: cur.as_ref（asref）
             low_battery_alert_percent: cur.as_ref().map(|s| s.low_battery_alert_percent).unwrap_or(20),  // 保留现有低电量提醒阈值
@@ -2030,28 +2027,6 @@ fn SettingsPanel(                                                               
         spawn_local(async move {                                                    // 在 WASM 当前线程启动异步任务
             let res = put_empty("api/settings", &body).await;                       // 声明 res（结果）：调用 put_empty（putempty）
             result_toast(res, set_toast, "设置已保存");                                  // 调用 result_toast（结果toast）
-            reload.update(|v| *v += 1);                                             // 触发响应式信号更新
-        });                                                                         // 当前代码块结束
-    };                                                                              // 当前代码块结束
-
-    let save_startup = move |enabled: bool| {                                       // 声明 save_startup（保存startup）：move |enabled: bool| {
-        set_start_with_windows.set(enabled);                                        // 调用 set_start_with_windows.set 处理结果
-        set_start_in_background.set(enabled);                                       // 调用 set_start_in_background.set 处理结果
-        let body = serde_json::to_string(&StartupSettingsDto { enabled }).unwrap();  // 声明 body（请求体）：调用 serde_json::to_string（serdejson::to字符串）
-        let label = if enabled {                                                    // 声明 label（label）：if enabled {
-            "已开启开机启动（后台运行，仅任务栏托盘图标）"                                                // 字符串字面量条目
-        } else {                                                                    // 否则执行备选分支
-            "已关闭开机启动"                                                               // 字符串字面量条目
-        };                                                                          // 当前代码块结束
-        let set_toast = set_toast;                                                  // 声明 set_toast（设置toast）：设置toast
-        let reload = reload.clone();                                                // 声明 reload（reload）：创建副本
-        spawn_local(async move {                                                    // 在 WASM 当前线程启动异步任务
-            let res = put_empty("api/startup", &body).await;                        // 声明 res（结果）：调用 put_empty（putempty）
-            if res.is_err() {                                                       // 若 res.is_err() 成立
-                set_start_with_windows.set(!enabled);                               // 调用 set_start_with_windows.set 处理结果
-                set_start_in_background.set(!enabled);                              // 调用 set_start_in_background.set 处理结果
-            }                                                                       // 当前代码块结束
-            result_toast(res, set_toast, label);                                    // 调用 result_toast（结果toast）
             reload.update(|v| *v += 1);                                             // 触发响应式信号更新
         });                                                                         // 当前代码块结束
     };                                                                              // 当前代码块结束
@@ -2079,7 +2054,6 @@ fn SettingsPanel(                                                               
             let pct = low_batt.get().min(100);                                      // 读取拖动条当前百分比
             let dto = SettingsDto {                                                 // 构造完整设置 DTO，避免覆盖其它字段
                 theme: cur.as_ref().map(|s| s.theme.clone()).unwrap_or_else(|| "system".into()), // 保留主题
-                start_with_windows: cur.as_ref().map(|s| s.start_with_windows).unwrap_or(true), // 保留开机启动
                 start_in_background: cur.as_ref().map(|s| s.start_in_background).unwrap_or(false), // 保留后台运行
                 play_sounds_on_connect: cur.as_ref().map(|s| s.play_sounds_on_connect).unwrap_or(true), // 保留连接提示音
                 low_battery_alert_percent: pct,                                     // 写入新的低电量提醒百分比
@@ -2182,16 +2156,6 @@ fn SettingsPanel(                                                               
                     <option value="razer-green">"雷蛇绿"</option>                      // option 元素标签开始
                 </select>                                                           // 结束 select 元素标签
                 <button class="btn primary" style="margin-top:14px;" on:click=move |_| save_theme()>"保存"</button>  // button 元素标签开始
-            </Card>                                                                 // 结束 Card 元素标签
-
-            <Card title="启动" hint="Startup">                                        // Card 元素标签开始
-                <div class="toggle" on:click=move |_| save_startup(!start_with_windows.get())>  // div 元素标签开始
-                    <div class="switch" class:on=start_with_windows></div>          // div 元素标签开始
-                    <div>                                                           // div 元素标签开始
-                        <div>"开机启动"</div>                                           // div 元素标签开始
-                        <div class="syn-note">"勾选后随 Windows 启动，在后台运行且只在任务栏显示托盘图标；双击图标打开主界面，右键菜单可打开主界面或退出"</div>  // div 元素标签开始
-                    </div>                                                          // 结束 div 元素标签
-                </div>                                                              // 结束 div 元素标签
             </Card>                                                                 // 结束 Card 元素标签
 
             <Card title="低电量提醒" hint="Low Battery">                                  // Card 元素标签开始
